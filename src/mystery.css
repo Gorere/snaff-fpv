@@ -1,0 +1,122 @@
+/* Wheel: result layers and the Mystery state, sized as in the original (relative to the 22.44rem core). */
+.wheel-core video,
+.wheel-core .wheel-fill { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wheel-core .wheel-smoke { border-radius: 50%; object-fit: cover; }
+.wheel-core .wheel-blend { opacity: 0.5; mix-blend-mode: screen; }
+.wheel-core .wheel-wave,
+.wheel-core .wheel-mark { inset: 50% auto auto 50%; max-width: none; transform: translate(-50%, -50%); }
+.wheel-core .wheel-wave { width: 151.5%; height: 151.5%; object-fit: cover; }
+.wheel-core .wheel-mark { width: 102.5%; height: 102.5%; object-fit: contain; }
+
+.upgrade-wheel[data-mode="mystery"] .wheel-disc { background-color: #0009; }
+.upgrade-wheel[data-mode="mystery"] .wheel-core { background: none; }
+.upgrade-wheel[data-mode="mystery"] :is(.wheel-notches, .wheel-inner) { opacity: 0.2; }
+.upgrade-wheel[data-mode="mystery"] .wheel-sector { outline: 1px solid #44c987; outline-offset: -1px; box-shadow: inset 0 0 10.4px #44c98773; }
+.upgrade-wheel .wheel-logo-mystery { width: 53.3%; max-width: none; transform: translate(-50%, -50%) scaleX(-1); }
+.wheel-question { position: absolute; top: 11%; left: 50%; transform: translateX(-50%); color: #349f6a; font-size: 3.4rem; font-weight: 700; line-height: 1; }
+.wheel-mystery-result strong {
+  color: #44c987;
+  letter-spacing: 0.125rem;
+  text-transform: uppercase;
+  text-shadow: 0 0 2.715px #44c987, 0 0 19px #44c98780, 0 0 32.6px #44c98780, 0 0 57px #44c98780;
+}
+
+/* Target card in Mystery mode */
+.mystery-card { background: #0003; }
+.mystery-card-heading {
+  display: flex;
+  height: 5.6rem;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  padding-left: 2rem;
+  background: #153b2e;
+  color: #44c987;
+  font-size: 1.6rem;
+  line-height: 1;
+}
+.mystery-card-heading button { height: 100%; flex: none; padding: 0 1.5rem; background: #44c9871a; font-family: var(--font-oswald); transition: background-color 150ms; }
+.mystery-card-heading button:hover { background: #44c9872e; }
+.mystery-card-body { position: relative; height: 38rem; flex: none; overflow: hidden; background: #153b2e; }
+.mystery-smoke { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.mystery-scene { position: absolute; inset: 0; overflow: hidden; isolation: isolate; }
+.mystery-scene canvas { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+.mystery-card-glow { position: absolute; inset: 0; background: #44c98703; box-shadow: inset 0 0 1rem #44c987, inset 0 0 7rem #44c987; pointer-events: none; }
+.mystery-win-card { position: absolute; inset: 0; z-index: 2; animation: mystery-win-card-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.upgrade-item[data-bare] { border: 0; background: none; }
+.upgrade-item[data-bare]::after { display: none; }
+
+@keyframes mystery-win-card-in {
+  from { opacity: 0; transform: scale(0.88); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* Backdrop of a won target (normal upgrade) */
+.upgrade-item-backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.upgrade-win-fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent, var(--rarity));
+  transform-origin: bottom;
+  animation: upgrade-target-win-gradient-fill 1.04s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.win-scene { position: absolute; inset: 0; overflow: hidden; }
+.win-scene canvas { display: block; }
+
+@keyframes upgrade-target-win-gradient-fill {
+  from { opacity: 0; transform: scaleY(0); }
+  to { opacity: 1; transform: scaleY(1); }
+}
+
+/* Shown only if the 3D scene cannot start (no WebGL). */
+.mystery-fallback { position: absolute; inset: 0; display: grid; place-items: center; }
+.mystery-fallback i { position: absolute; width: 24rem; aspect-ratio: 1; border: 0.3rem solid #44c98733; border-top-color: #44c987; border-radius: 50%; animation: mystery-ring 2.4s linear infinite; }
+.mystery-fallback i + i { width: 18rem; animation-direction: reverse; animation-duration: 1.7s; }
+.mystery-fallback b { color: #44c987; font-size: 9rem; line-height: 1; text-shadow: 0 0 3rem #44c987; }
+.mystery-fallback[data-reveal="true"] i { animation-duration: 0.6s; }
+.mystery-fallback[data-reveal="true"] b { animation: mystery-pulse 0.5s ease-in-out infinite alternate; }
+
+@keyframes mystery-ring { to { transform: rotate(360deg); } }
+@keyframes mystery-pulse { to { opacity: 0.35; transform: scale(1.25); } }
+
+/* Locked targets, button states */
+.upgrade-item:disabled { opacity: 1; }
+.upgrade-item-lock { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; background: #00000073; pointer-events: none; }
+.upgrade-item-lock img { width: 2.4rem; height: 2.4rem; }
+.upgrade-preview-heading button { text-transform: uppercase; }
+.upgrade-bet-limit { display: flex; align-items: center; gap: 0.5rem; color: #ffffff8c; font-weight: 600; text-transform: none; }
+.upgrade-bet-limit b { display: flex; align-items: center; gap: 0.2rem; color: #fff; }
+.upgrade-bet-limit img { width: 2.4rem; height: 2.4rem; }
+
+/* Mystery FAQ */
+.mystery-faq { position: fixed; inset: 0; z-index: 99999; display: flex; align-items: center; justify-content: center; background: #000000a6; }
+.mystery-faq-window { display: flex; width: 60rem; max-width: calc(100% - 2rem); max-height: calc(100dvh - 2rem); flex-direction: column; overflow-y: auto; border: 1px solid #474747; background: #151515; box-shadow: 0 1rem 4rem #00000073; }
+.mystery-faq-window > header,
+.mystery-faq-window > footer { display: flex; flex: none; align-items: flex-start; justify-content: space-between; padding: 2rem; background: #272727; }
+.mystery-faq-window > footer { justify-content: flex-end; }
+.mystery-faq-window h3,
+.mystery-faq-window > footer button { font-family: var(--font-oswald); font-size: 2.2rem; font-weight: 400; line-height: 3.2rem; text-transform: uppercase; }
+.mystery-faq-window > footer button { padding: 0.8rem 1.5rem; }
+.mystery-faq-window > header button { display: grid; width: 3.2rem; height: 3.2rem; place-items: center; }
+.mystery-faq-content { display: flex; flex-direction: column; gap: 3rem; padding: 2rem 4rem; color: #fffc; font-size: 1.6rem; line-height: 1.4; }
+.mystery-faq-content img { width: 100%; }
+.mystery-faq-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 2rem; border: 1px solid #2c2c2c; }
+.mystery-faq-row b { display: flex; align-items: center; gap: 0.2rem; font-family: var(--font-oswald); font-size: 2rem; font-weight: 400; }
+.mystery-faq-row b img { width: 2rem; height: 2rem; }
+
+@media (width < 993px) {
+  .wheel-question { font-size: 3rem; }
+  .mystery-card-heading { height: 3.4rem; gap: 0.4rem; padding-left: 0.6rem; font-size: 1.05rem; line-height: 1.1; }
+  .mystery-card-heading button { padding: 0 0.8rem; font-size: 1.2rem; }
+  .mystery-card-body { height: auto; min-height: 0; flex: 1; }
+  .mystery-card-glow { box-shadow: inset 0 0 0.5rem #44c987, inset 0 0 3rem #44c987; }
+  .upgrade-bet-limit img { width: 2rem; height: 2rem; }
+  .mystery-faq-content { padding: 2rem; }
+  .mystery-faq-window h3, .mystery-faq-window > footer button { font-size: 2rem; }
+  .mystery-faq-row { padding: 1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mystery-win-card, .mystery-fallback i, .mystery-fallback b { animation: none; }
+}

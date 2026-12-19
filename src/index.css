@@ -1,0 +1,297 @@
+@import "tailwindcss";
+@import "./upgrade.css";
+@import "./mystery.css";
+@import "./cases.css";
+
+@theme {
+  --font-oswald: "Oswald", "Arial Narrow", sans-serif;
+  --font-sofia: "Sofia Sans", system-ui, sans-serif;
+  --color-brand: #44c987;
+  --color-navactive: #83d8ff;
+  --breakpoint-lg: 62.0625rem;
+}
+
+@font-face {
+  font-family: "Sofia Sans";
+  src: url("/fonts/sofia-latin.woff2") format("woff2");
+  font-weight: 300 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Sofia Sans";
+  src: url("/fonts/sofia-cyrillic.woff2") format("woff2");
+  font-weight: 300 900;
+  font-display: swap;
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Sofia Sans";
+  src: url("/fonts/sofia-latin-ext.woff2") format("woff2");
+  font-weight: 300 900;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+1E00-1E9F, U+20AD-20C0;
+}
+
+@font-face {
+  font-family: "Oswald";
+  src: url("/fonts/oswald-latin.woff2") format("woff2");
+  font-weight: 200 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Oswald";
+  src: url("/fonts/oswald-cyrillic.woff2") format("woff2");
+  font-weight: 200 700;
+  font-display: swap;
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+:root {
+  --brand-accent: #44c987;
+  --brand-nav-active: #83d8ff;
+  --brand-nav-hover: #bfffff;
+  --brand-header-bg: #2d3540;
+}
+
+html {
+  font-size: 62.5%;
+}
+
+@media (993px <= width < 1920px) {
+  html { font-size: 0.5208vw; }
+}
+
+@media (width < 340px) {
+  html { font-size: 2.9412vw; }
+}
+
+html,
+body {
+  background: #1a1d22;
+  color: #fff;
+  font-family: "Sofia Sans", system-ui, sans-serif;
+}
+
+body {
+  font-feature-settings: "ss01" on;
+  font-size: 1.6rem;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+:where(a, button, input, select, summary):focus-visible {
+  outline: 1px solid var(--brand-nav-active);
+  outline-offset: 2px;
+}
+
+.site-shell {
+  --header-height: 6.8rem;
+  --rail-width: 28rem;
+  --content-top: 12.8rem;
+  --catalog-search-height: 0rem;
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+}
+
+.site-shell[data-catalog] {
+  --catalog-search-height: 5.2rem;
+}
+
+.site-backdrop {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.site-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12rem;
+  min-height: 100svh;
+  min-width: 0;
+  margin-left: calc(var(--rail-width) + 6rem);
+  padding-top: calc(var(--content-top) + var(--catalog-search-height));
+}
+
+.site-main {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  max-width: 152rem;
+  margin-inline: auto;
+}
+
+.site-header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+}
+
+.site-header-bar {
+  height: var(--header-height);
+  border-bottom: 1px solid #ffffff1a;
+  background: linear-gradient(#00000073, #00000073), radial-gradient(ellipse at 53% 105%, #ffffff1a, transparent 45%);
+}
+
+.site-drawer {
+  position: fixed;
+  inset: var(--header-height) 0 0;
+  z-index: 2;
+}
+
+.live-sidebar {
+  width: var(--rail-width);
+  top: var(--header-height);
+}
+
+.live-mobile {
+  top: calc(var(--header-height) + var(--catalog-search-height));
+}
+
+.cases-search {
+  position: fixed;
+  top: var(--header-height);
+  left: var(--rail-width);
+  right: 0;
+  z-index: 35;
+  height: var(--catalog-search-height);
+  background-color: #00000059;
+  backdrop-filter: blur(2rem);
+}
+
+@media (width < 993px) {
+  .site-shell {
+    --header-height: 5rem;
+    --content-top: 17rem;
+    --rail-width: 0rem;
+  }
+  .site-shell[data-catalog] { --catalog-search-height: 3.6rem; }
+  .site-content { gap: 6rem; margin-left: 0; }
+  .site-header-bar { background-color: #52585e; }
+  .cases-search { background-color: #61686f; }
+}
+
+::-webkit-scrollbar {
+  width: 0.6rem;
+  height: 0.6rem;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 0.6rem;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.custom-transition {
+  transition: all 0.25s ease;
+}
+
+@keyframes feedIn {
+  from {
+    opacity: 0;
+    transform: translateX(-3rem) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.feed-in {
+  animation: feedIn 0.4s ease-out;
+}
+
+@keyframes animate-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-page-in {
+  animation: animate-page-in 0.35s ease-out;
+}
+
+@keyframes floatUp {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -15rem) scale(1.2);
+  }
+}
+.float-up {
+  animation: floatUp 0.9s ease-out forwards;
+}
+
+@keyframes winPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.win-pop {
+  animation: winPop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+@keyframes glowPulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* thin uppercase section label like the original */
+.o-section-title {
+  font-family: "Oswald", sans-serif;
+  text-transform: uppercase;
+  font-weight: 400;
+}
+
+/* hide scrollbars for horizontal strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-page-in, .feed-in, .win-pop { animation: none; }
+}
