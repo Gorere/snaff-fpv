@@ -219,7 +219,7 @@ export default function Wheel({
           </div>
           <div className={`wheel-hammer${hammer !== "idle" ? ` wheel-hammer-${hammer}` : ""}`} aria-hidden="true" data-testid="upgrade-hammer">
             <div className="wheel-hammer-arm">
-              <svg viewBox="0 0 100 130">
+              <svg viewBox="0 0 100 150">
                 <defs>
                   <linearGradient id="hg-metal" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0" stopColor="#eaeaf0" />
@@ -233,28 +233,27 @@ export default function Wheel({
                     <stop offset=".7" stopColor="#7a4a22" />
                     <stop offset="1" stopColor="#50300f" />
                   </linearGradient>
-                  <radialGradient id="hg-shine" cx="34%" cy="22%" r="42%">
+                  <radialGradient id="hg-shine" cx="34%" cy="20%" r="42%">
                     <stop offset="0" stopColor="#fff" stopOpacity=".55" />
                     <stop offset="1" stopColor="#fff" stopOpacity="0" />
                   </radialGradient>
                 </defs>
-                {/* handle */}
-                <rect x="44" y="38" width="12" height="86" rx="5" fill="url(#hg-wood)" />
-                <line x1="44" y1="56" x2="56" y2="56" stroke="#3e2410" strokeWidth="0.9" opacity=".45" />
-                <line x1="44" y1="76" x2="56" y2="76" stroke="#3e2410" strokeWidth="0.9" opacity=".45" />
-                <line x1="44" y1="96" x2="56" y2="96" stroke="#3e2410" strokeWidth="0.9" opacity=".45" />
-                <line x1="44" y1="114" x2="56" y2="114" stroke="#3e2410" strokeWidth="0.9" opacity=".45" />
-                {/* metal ferrule */}
-                <rect x="40" y="34" width="20" height="8" rx="2" fill="url(#hg-metal)" stroke="#3a3a44" strokeWidth="0.6" />
-                {/* head — horizontal cylinder */}
-                <rect x="12" y="8" width="76" height="30" rx="9" fill="url(#hg-metal)" stroke="#34343d" strokeWidth="1.3" />
-                <rect x="14" y="10" width="72" height="7" rx="4" fill="#fff" opacity=".3" />
-                <rect x="14" y="31" width="72" height="5" rx="2.5" fill="#000" opacity=".26" />
-                <circle cx="26" cy="23" r="2.4" fill="#34343d" />
-                <circle cx="26" cy="23" r="1.1" fill="#9a9aa8" />
-                <circle cx="74" cy="23" r="2.4" fill="#34343d" />
-                <circle cx="74" cy="23" r="1.1" fill="#9a9aa8" />
-                <ellipse cx="36" cy="16" rx="24" ry="6.5" fill="url(#hg-shine)" />
+                {/* handle — grip at top, reaching down to the head */}
+                <rect x="44" y="6" width="12" height="96" rx="5" fill="url(#hg-wood)" />
+                <line x1="44" y1="26" x2="56" y2="26" stroke="#3e2410" strokeWidth="0.9" opacity=".45" />
+                <line x1="44" y1="48" x2="56" y2="48" stroke="#3e2410" strokeWidth="0.9" opacity=".45" />
+                <line x1="44" y1="70" x2="56" y2="70" stroke="#3e2410" strokeWidth="0.9" opacity=".45" />
+                {/* metal ferrule joining handle to head */}
+                <rect x="40" y="100" width="20" height="8" rx="2" fill="url(#hg-metal)" stroke="#3a3a44" strokeWidth="0.6" />
+                {/* head — at the bottom, the part that strikes the arrow */}
+                <rect x="10" y="106" width="80" height="34" rx="10" fill="url(#hg-metal)" stroke="#34343d" strokeWidth="1.3" />
+                <rect x="13" y="109" width="74" height="8" rx="4" fill="#fff" opacity=".3" />
+                <rect x="13" y="131" width="74" height="6" rx="3" fill="#000" opacity=".26" />
+                <circle cx="26" cy="123" r="2.6" fill="#34343d" />
+                <circle cx="26" cy="123" r="1.2" fill="#9a9aa8" />
+                <circle cx="74" cy="123" r="2.6" fill="#34343d" />
+                <circle cx="74" cy="123" r="1.2" fill="#9a9aa8" />
+                <ellipse cx="36" cy="116" rx="26" ry="7" fill="url(#hg-shine)" />
               </svg>
             </div>
           </div>

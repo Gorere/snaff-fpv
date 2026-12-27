@@ -279,9 +279,9 @@
 .wheel-ticks span:nth-child(4) { bottom: 12%; left: 50%; transform: translateX(-50%); }
 
 /* ---- hammer rescue animation ----------------------------------------- *
- * The hammer container rotates to the same angle as the pointer so it always
- * appears just outside the wheel next to the arrow. The inner arm swings for
- * the wind-up and strike (pivot at the head, which stays on the arrow). */
+ * The container rotates to the pointer's angle so the hammer sits just outside
+ * the rim next to the arrow. The arm pivots at the grip (top): the head swings
+ * up on wind-up and comes down onto the arrow on strike — a real hammer motion. */
 .wheel-hammer {
   position: absolute;
   inset: 0;
@@ -294,31 +294,31 @@
 }
 .wheel-hammer-arm {
   position: absolute;
-  top: -12%;
+  top: -33%;
   left: 50%;
-  width: 30%;
-  aspect-ratio: 100 / 130;
-  transform: translateX(-50%) rotate(-115deg) scale(0.25);
-  transform-origin: 50% 16%;
+  width: 22%;
+  aspect-ratio: 100 / 150;
+  transform: translateX(-50%) rotate(0deg) scale(0.15);
+  transform-origin: 50% 4%;          /* pivot at the grip */
   transition: transform 0.4s ease;
   filter: drop-shadow(0 0.6rem 0.9rem rgba(0, 0, 0, 0.6));
 }
 .wheel-hammer-windup { opacity: 1; }
 .wheel-hammer-windup > .wheel-hammer-arm {
-  transform: translateX(-50%) rotate(-44deg) scale(1);
+  transform: translateX(-50%) rotate(74deg) scale(1);   /* head cocked up to the side */
   transition: transform 0.42s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 .wheel-hammer-strike { opacity: 1; }
 .wheel-hammer-strike > .wheel-hammer-arm {
-  transform: translateX(-50%) rotate(4deg) scale(1);
+  transform: translateX(-50%) rotate(-6deg) scale(1);    /* head swings down onto the arrow */
   transition: transform 0.1s cubic-bezier(0.5, 0, 0.85, 0.35);
 }
-/* impact flash centred on the pointer's landing spot + wheel shake */
+/* bright impact pulse over the wheel + shake */
 .upgrade-wheel[data-hammer="strike"]::after {
   position: absolute;
   inset: 0;
   z-index: 35;
-  background: radial-gradient(circle at 50% 4%, rgba(255, 255, 255, 0.9), rgba(255, 211, 107, 0.45) 26%, transparent 58%);
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.85), rgba(255, 211, 107, 0.4) 40%, transparent 72%);
   content: "";
   pointer-events: none;
   animation: wheelHammerFlash 0.4s ease-out;
