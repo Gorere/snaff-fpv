@@ -42,7 +42,7 @@ function UpgradeItem({ item, variant = "grid", pressed = false, locked = false, 
   onClick?: () => void;
 }) {
   const { weapon, skin, exterior, stattrak, souvenir } = parseName(item.name);
-  const scale = item.img.includes("pricempire.com") ? 0.82 : item.name.startsWith("\u2605") ? 0.9 : 1;
+  const scale = item.img.includes("pricempire.com") ? 0.9 : item.name.startsWith("\u2605") ? 1.0 : 1.1;
   const props = {
     className: "upgrade-item",
     "data-variant": variant,
