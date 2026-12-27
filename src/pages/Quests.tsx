@@ -53,8 +53,12 @@ export default function QuestsPanel() {
   }
 
   return (
-    <div className="mt-[3rem]" data-testid="quests-panel">
-      <div className="grid gap-[1rem] sm:grid-cols-3">
+    <div className="relative mt-[3rem] overflow-hidden" data-testid="quests-panel">
+      <div className="fx-aurora"><div className="fx-orb" /></div>
+      <div className="fx-sparkles gold">
+        <i /><i /><i /><i /><i /><i /><i /><i />
+      </div>
+      <div className="relative z-10 grid gap-[1rem] sm:grid-cols-3">
         <Summary label="Выполнено за период">
           <span className="font-sofia text-[2.2rem] font-bold text-white" data-testid="quests-claimed-count">
             {claimed} <span className="text-[1.5rem] text-white/30">/ {QUESTS.length}</span>
@@ -63,18 +67,21 @@ export default function QuestsPanel() {
         <Summary label="До обновления заданий">
           <ResetTimer />
         </Summary>
-        <div className="flex items-center justify-between gap-[1rem] rounded-[0.2rem] border border-white/5 bg-black/25 p-[1.5rem]">
+        <div className="fx-card relative flex items-center justify-between gap-[1rem] overflow-visible rounded-[0.2rem] border border-white/5 bg-black/25 p-[1.5rem]">
+          {flash.length > 0 && (
+            <div className="fx-confetti"><i /><i /><i /><i /><i /><i /><i /><i /></div>
+          )}
           <div>
             <div className="text-[1.2rem] uppercase tracking-wider text-white/40">К получению · {ready.length}</div>
             <div className="mt-[0.4rem]"><Price value={readyReward} className="text-[2.2rem] text-white" coin="h-[2rem] w-[2rem]" /></div>
           </div>
-          <GreenButton disabled={!ready.length} onClick={() => claim(ready)} className="h-[4.4rem] px-[1.6rem] text-[1.3rem]" data-testid="quests-claim-all">
+          <GreenButton disabled={!ready.length} onClick={() => claim(ready)} className="fx-shine h-[4.4rem] px-[1.6rem] text-[1.3rem]" data-testid="quests-claim-all">
             Забрать все
           </GreenButton>
         </div>
       </div>
 
-      <p className="mt-[1.5rem] text-[1.3rem] leading-[1.45] text-white/45">
+      <p className="relative z-10 mt-[1.5rem] text-[1.3rem] leading-[1.45] text-white/45">
         Каждое задание можно выполнить один раз за период. Задания обновляются каждые {QUEST_PERIOD_HOURS} часов — в 00:00 и 12:00:
         выполненные снова становятся доступны, а прогресс незавершённых сохраняется. Чем сложнее задание, тем выше награда.
       </p>
@@ -84,10 +91,10 @@ export default function QuestsPanel() {
         const meta = TIERS[tier];
         const doneHere = list.filter((q) => questClaimed(quests, q)).length;
         return (
-          <section key={tier} className="mt-[3rem]" aria-label={meta.name}>
+          <section key={tier} className="relative z-10 mt-[3rem]" aria-label={meta.name}>
             <h2 className="flex flex-wrap items-center gap-x-[1rem] font-oswald text-[2.2rem] font-[500] uppercase text-white">
-              <span className="h-[2.2rem] w-[0.4rem]" style={{ background: meta.color }} aria-hidden="true" />
-              <span style={{ color: meta.color }}>{meta.name}</span>
+              <span className="h-[2.2rem] w-[0.4rem] rounded-full" style={{ background: meta.color, boxShadow: `0 0 1rem ${meta.color}` }} aria-hidden="true" />
+              <span className="fx-tier-glow" style={{ ["--tier-color" as string]: meta.color, color: meta.color }}>{meta.name}</span>
               <span className="text-[1.4rem] text-white/35">
                 {doneHere} / {list.length} · награды {fmtInt(Math.min(...list.map((q) => q.reward)))}–{fmtInt(Math.max(...list.map((q) => q.reward)))}
               </span>
@@ -116,24 +123,28 @@ function QuestCard({ quest, resetAt, flashing, onClaim }: { quest: Quest; resetA
   return (
     <article
       className={cn(
-        "relative flex flex-col gap-[1rem] overflow-hidden rounded-[0.2rem] border p-[1.6rem] pl-[1.9rem]",
+        "fx-card fx-rise relative flex flex-col gap-[1rem] overflow-visible rounded-[0.2rem] border p-[1.6rem] pl-[1.9rem]",
         complete ? "border-[#44C987]/60 bg-[#13432C]/40" : "border-white/5 bg-black/25",
         claimed && "opacity-60",
         flashing && "win-pop"
       )}
+      style={{ ["--tier-color" as string]: color, animationDelay: `${0.05 * (quest.target % 10)}s` }}
       data-testid={`quest-${quest.id}`}
       data-state={claimed ? "claimed" : complete ? "complete" : "active"}
     >
-      <span className="absolute inset-y-0 left-0 w-[0.3rem]" style={{ background: color }} aria-hidden="true" />
+      {flashing && (
+        <div className="fx-confetti pointer-events-none"><i /><i /><i /><i /><i /><i /><i /><i /></div>
+      )}
+      <span className="absolute inset-y-0 left-0 w-[0.3rem]" style={{ background: color, boxShadow: `0 0 0.8rem ${color}` }} aria-hidden="true" />
       <div className="flex items-center justify-between gap-[1rem]">
-        <span className="text-[1.1rem] font-bold uppercase tracking-wider" style={{ color }}>{TIERS[quest.tier].name}</span>
+        <span className="fx-tier-glow text-[1.1rem] font-bold uppercase tracking-wider" style={{ ["--tier-color" as string]: color, color }}>{TIERS[quest.tier].name}</span>
         {total > 0 && <span className="text-[1.1rem] text-white/40">Всего выполнено ×{total}</span>}
       </div>
       <h3 className="font-oswald text-[1.9rem] font-[500] uppercase leading-[1.15] text-white">{quest.title}</h3>
       <p className="min-h-[3.6rem] text-[1.3rem] leading-[1.4] text-white/60">{quest.text}</p>
       <div>
-        <div className="h-[0.8rem] overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuemin={0} aria-valuemax={quest.target} aria-valuenow={progress} aria-label={quest.title}>
-          <div className="h-full rounded-full transition-[width] duration-300" style={{ width: `${percent}%`, background: complete || claimed ? "#44C987" : color }} />
+        <div className="fx-bar h-[0.8rem] overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuemin={0} aria-valuemax={quest.target} aria-valuenow={progress} aria-label={quest.title}>
+          <div className="fx-bar-fill h-full rounded-full" style={{ width: `${percent}%`, background: complete || claimed ? "#44C987" : color }} />
         </div>
         <div className="mt-[0.5rem] flex justify-between text-[1.2rem] tabular-nums text-white/50">
           {claimed ? <span>Снова доступно в {resetAt}</span> : <span>{fmtInt(progress)} / {fmtInt(quest.target)}</span>}
@@ -145,7 +156,7 @@ function QuestCard({ quest, resetAt, flashing, onClaim }: { quest: Quest; resetA
           <div className="text-[1.1rem] uppercase tracking-wider text-white/40">Награда</div>
           <Price value={quest.reward} className="text-[2rem] text-[#FFD36B]" coin="h-[1.8rem] w-[1.8rem]" />
         </div>
-        <GreenButton disabled={!complete} onClick={onClaim} className="h-[4rem] min-w-[13rem] px-[1.6rem] text-[1.3rem]" data-testid={`quest-claim-${quest.id}`}>
+        <GreenButton disabled={!complete} onClick={onClaim} className="fx-shine h-[4rem] min-w-[13rem] px-[1.6rem] text-[1.3rem]" data-testid={`quest-claim-${quest.id}`}>
           {claimed ? "Выполнено" : complete ? "Забрать" : "В процессе"}
         </GreenButton>
       </div>
@@ -155,7 +166,7 @@ function QuestCard({ quest, resetAt, flashing, onClaim }: { quest: Quest; resetA
 
 function Summary({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-[0.2rem] border border-white/5 bg-black/25 p-[1.5rem]">
+    <div className="fx-card rounded-[0.2rem] border border-white/5 bg-black/25 p-[1.5rem]">
       <div className="text-[1.2rem] uppercase tracking-wider text-white/40">{label}</div>
       <div className="mt-[0.4rem]">{children}</div>
     </div>

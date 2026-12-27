@@ -60,13 +60,17 @@ export default function RewardsPage({ db }: { db: DB }) {
   const mins = Math.floor((left % 3600000) / 60000);
 
   return (
-    <div className="animate-page-in mx-auto w-full max-w-[136rem] px-[2rem] py-[2rem] max-lg:px-[1rem]">
+    <div className="animate-page-in relative mx-auto w-full max-w-[136rem] overflow-hidden px-[2rem] py-[2rem] max-lg:px-[1rem]">
+      <div className="fx-aurora"><div className="fx-orb" /></div>
       <div
         className="relative overflow-hidden rounded-[0.2rem] border border-white/5 bg-cover bg-center p-[3rem] max-lg:p-[2rem]"
         style={{ backgroundImage: "url(/cdn/fa/images/weeklyDrop/bg.webp)" }}
       >
         <div className="absolute inset-0 bg-black/55" />
-        <div className="relative">
+        <div className="fx-sparkles gold relative z-[2]">
+          <i /><i /><i /><i /><i /><i /><i /><i />
+        </div>
+        <div className="relative z-10">
           <div className="font-oswald text-[3rem] font-[500] uppercase text-white max-lg:text-[2.2rem]">Еженедельный дроп</div>
           <p className="mt-[0.8rem] max-w-[70rem] font-sofia text-[1.5rem] text-[#FFDBB9]">
             Каждую неделю — новый набор предметов. Можно забрать только <b>2 предмета</b> из 6. Для получения нужно сделать {NEED_CLICKS} кликов в кликере.
@@ -81,32 +85,36 @@ export default function RewardsPage({ db }: { db: DB }) {
         </div>
       </div>
 
-      <div className="mt-[2rem] grid grid-cols-2 gap-[1rem] sm:grid-cols-3 lg:grid-cols-6">
-        {weekly.map((it) => (
-          <ItemCard
-            key={it.id}
-            item={it}
-            selected={picked.includes(it.id)}
-            disabled={!canClaim}
-            onClick={() => toggle(it.id)}
-            footer={
-              picked.includes(it.id) ? (
-                <div className="border-t border-[#44C987]/40 bg-[#44C987]/15 py-[0.8rem] text-center text-[1.2rem] font-bold uppercase text-[#44C987]">
-                  Выбрано
-                </div>
-              ) : undefined
-            }
-          />
+      <div className="relative z-10 mt-[2rem] grid grid-cols-2 gap-[1rem] sm:grid-cols-3 lg:grid-cols-6">
+        {weekly.map((it, idx) => (
+          <div key={it.id} className="fx-rise" style={{ animationDelay: `${0.08 * idx}s` }}>
+            <ItemCard
+              item={it}
+              selected={picked.includes(it.id)}
+              disabled={!canClaim}
+              onClick={() => toggle(it.id)}
+              footer={
+                picked.includes(it.id) ? (
+                  <div className="fx-shimmer border-t border-[#44C987]/40 bg-[#44C987]/15 py-[0.8rem] text-center text-[1.2rem] font-bold uppercase text-[#44C987]">
+                    Выбрано
+                  </div>
+                ) : undefined
+              }
+            />
+          </div>
         ))}
       </div>
 
-      <div className="mt-[2rem] flex justify-center">
-        <GreenButton onClick={claim} disabled={!canClaim || picked.length !== 2} className="h-[5.5rem] min-w-[28rem] text-[1.7rem]">
-          {!eligible ? `Нужно ещё ${NEED_CLICKS - clicks} кликов` : onCooldown || done ? "Забрано" : `Забрать ${picked.length}/2`}
-        </GreenButton>
+      <div className="relative z-10 mt-[2rem] flex justify-center">
+        <div className="relative">
+          {done && <div className="fx-confetti pointer-events-none"><i /><i /><i /><i /><i /><i /><i /><i /></div>}
+          <GreenButton onClick={claim} disabled={!canClaim || picked.length !== 2} className="fx-shine h-[5.5rem] min-w-[28rem] text-[1.7rem]">
+            {!eligible ? `Нужно ещё ${NEED_CLICKS - clicks} кликов` : onCooldown || done ? "Забрано" : `Забрать ${picked.length}/2`}
+          </GreenButton>
+        </div>
       </div>
       {!eligible && (
-        <div className="mt-[1.5rem] flex justify-center">
+        <div className="relative z-10 mt-[1.5rem] flex justify-center">
           <a href="#/clicker" className="text-[1.4rem] text-[#83D8FF] hover:underline">
             Перейти в кликер →
           </a>
