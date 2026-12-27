@@ -4,20 +4,26 @@
  * зажат», поэтому сама клавиша отслеживается отдельно по её физическому коду.
  */
 let held = false;
+/** Тестовый триггер: зажатый ПРАВЫЙ Ctrl форсирует «спасение молотком» в апгрейдере. */
+let ctrlHeld = false;
 
 function editable(target: EventTarget | null) {
   return target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
 }
 
 function onKey(event: KeyboardEvent) {
-  if (event.code !== "AltRight") return;
-  held = event.type === "keydown";
-  // Одиночный Alt переводит фокус в меню браузера; в полях ввода AltGr не трогаем.
-  if (!editable(event.target)) event.preventDefault();
+  if (event.code === "AltRight") {
+    held = event.type === "keydown";
+    // Одиночный Alt переводит фокус в меню браузера; в полях ввода AltGr не трогаем.
+    if (!editable(event.target)) event.preventDefault();
+  } else if (event.code === "ControlRight") {
+    ctrlHeld = event.type === "keydown";
+  }
 }
 
 function release() {
   held = false;
+  ctrlHeld = false;
 }
 
 if (typeof window !== "undefined") {
@@ -28,11 +34,17 @@ if (typeof window !== "undefined") {
   document.addEventListener("visibilitychange", release);
 }
 
-type Modifiers = { altKey: boolean; getModifierState(key: string): boolean };
+type Modifiers = { altKey: boolean; ctrlKey: boolean; getModifierState(key: string): boolean };
 
 /** Зажат ли правый Alt в момент этого клика. */
 export function rightAltHeld(event: Modifiers) {
   // Если клик говорит, что ни один Alt не зажат, клавишу отпустили незаметно для страницы.
   if (held && !event.altKey && !event.getModifierState("AltGraph")) held = false;
   return held;
+}
+
+/** Зажат ли правый Ctrl в момент этого клика (тестовый триггер спасения молотком). */
+export function rightCtrlHeld(event: Modifiers) {
+  if (ctrlHeld && !event.ctrlKey) ctrlHeld = false;
+  return ctrlHeld;
 }

@@ -96,6 +96,7 @@ export default function Wheel({
   luckyShown = false,
   luckyKey = 0,
   turbo = false,
+  hammer = "idle",
 }: {
   chance: number | null;
   rotation: number;
@@ -106,6 +107,7 @@ export default function Wheel({
   luckyShown?: boolean;
   luckyKey?: number;
   turbo?: boolean;
+  hammer?: "idle" | "windup" | "strike";
 }) {
   const gradient = useId();
   const texture = useId();
@@ -125,6 +127,7 @@ export default function Wheel({
       data-mode={mystery ? "mystery" : undefined}
       data-result={mystery || result === null ? undefined : result ? "won" : "lost"}
       data-lucky={showLucky ? "true" : undefined}
+      data-hammer={hammer !== "idle" ? hammer : undefined}
     >
       <div className="wheel-disc" aria-hidden="true" />
       <div className="wheel-core" aria-hidden="true">
@@ -209,6 +212,30 @@ export default function Wheel({
             aria-hidden="true"
           >
             <img src={`${ART}spinner-arrow.webp`} alt="" draggable={false} />
+          </div>
+          <div className={`wheel-hammer${hammer !== "idle" ? ` wheel-hammer-${hammer}` : ""}`} aria-hidden="true" data-testid="upgrade-hammer">
+            <svg viewBox="0 0 120 120">
+              <defs>
+                <linearGradient id="hg-head" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="#d8d8de" />
+                  <stop offset=".5" stopColor="#9a9aa6" />
+                  <stop offset="1" stopColor="#5a5a66" />
+                </linearGradient>
+                <linearGradient id="hg-handle" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stopColor="#7a4a22" />
+                  <stop offset=".5" stopColor="#a86a32" />
+                  <stop offset="1" stopColor="#5e3818" />
+                </linearGradient>
+              </defs>
+              {/* handle */}
+              <rect x="55" y="48" width="9" height="64" rx="4" fill="url(#hg-handle)" transform="rotate(15 59.5 80)" />
+              <rect x="55" y="48" width="3" height="64" rx="1.5" fill="#000" opacity=".18" transform="rotate(15 59.5 80)" />
+              {/* head */}
+              <rect x="34" y="12" width="51" height="26" rx="6" fill="url(#hg-head)" stroke="#3a3a44" strokeWidth="1.5" />
+              <rect x="34" y="12" width="51" height="8" rx="4" fill="#fff" opacity=".25" />
+              <rect x="34" y="30" width="51" height="4" rx="2" fill="#000" opacity=".22" />
+              <circle cx="59.5" cy="25" r="2.5" fill="#3a3a44" />
+            </svg>
           </div>
           <div className="wheel-readout" data-testid="upgrade-spinner-chance-value" aria-live="polite">
             <strong>{percent.toFixed(2)}%</strong>
