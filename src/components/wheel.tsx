@@ -123,6 +123,13 @@ export default function Wheel({
   const outcome = result ? "win" : "loss";
   const showLucky = luckyShown && !mystery;
 
+  // Place the hammer's grip just outside the rim at the arrow's landing angle,
+  // so the head sits on the arrow tip. hammerAngle uses 0°=top, clockwise.
+  // Grip radius (75%) minus head offset (~29%) lands the head on the rim (~46%).
+  const gripAng = (hammerAngle - 90) * (Math.PI / 180);
+  const gripX = 50 + 75 * Math.cos(gripAng);
+  const gripY = 50 + 75 * Math.sin(gripAng);
+
   return (
     <div
       className="upgrade-wheel"
@@ -131,7 +138,6 @@ export default function Wheel({
       data-result={mystery || result === null ? undefined : result ? "won" : "lost"}
       data-lucky={showLucky ? "true" : undefined}
       data-hammer={hammer !== "idle" ? hammer : undefined}
-      style={{ "--hammer-angle": `${hammerAngle}deg` } as CSSProperties}
     >
       <div className="wheel-disc" aria-hidden="true" />
       <div className="wheel-core" aria-hidden="true">
@@ -218,42 +224,40 @@ export default function Wheel({
             <img src={`${ART}spinner-arrow.webp`} alt="" draggable={false} />
           </div>
           <div className={`wheel-hammer${hammer !== "idle" ? ` wheel-hammer-${hammer}` : ""}`} aria-hidden="true" data-testid="upgrade-hammer">
-            <div className="wheel-hammer-arm">
+            <div
+              className="wheel-hammer-arm"
+              style={{ left: `${gripX}%`, top: `${gripY}%`, "--arm-rot": `${hammerAngle}deg` } as CSSProperties}
+            >
               <svg viewBox="0 0 100 150">
                 <defs>
                   <linearGradient id="hg-metal" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor="#eaeaf0" />
-                    <stop offset=".3" stopColor="#b8b8c6" />
-                    <stop offset=".7" stopColor="#787886" />
-                    <stop offset="1" stopColor="#46464f" />
+                    <stop offset="0" stopColor="#f0f0f5" />
+                    <stop offset=".45" stopColor="#b2b2c0" />
+                    <stop offset="1" stopColor="#5a5a66" />
                   </linearGradient>
                   <linearGradient id="hg-wood" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0" stopColor="#5e3618" />
-                    <stop offset=".35" stopColor="#8c5328" />
-                    <stop offset=".7" stopColor="#7a4a22" />
-                    <stop offset="1" stopColor="#50300f" />
+                    <stop offset="0" stopColor="#6a3e1c" />
+                    <stop offset=".5" stopColor="#9a5e2e" />
+                    <stop offset="1" stopColor="#5a3416" />
                   </linearGradient>
-                  <radialGradient id="hg-shine" cx="34%" cy="20%" r="42%">
-                    <stop offset="0" stopColor="#fff" stopOpacity=".55" />
+                  <radialGradient id="hg-shine" cx="32%" cy="18%" r="40%">
+                    <stop offset="0" stopColor="#fff" stopOpacity=".5" />
                     <stop offset="1" stopColor="#fff" stopOpacity="0" />
                   </radialGradient>
                 </defs>
-                {/* handle — grip at top, reaching down to the head */}
-                <rect x="44" y="6" width="12" height="96" rx="5" fill="url(#hg-wood)" />
-                <line x1="44" y1="26" x2="56" y2="26" stroke="#3e2410" strokeWidth="0.9" opacity=".45" />
-                <line x1="44" y1="48" x2="56" y2="48" stroke="#3e2410" strokeWidth="0.9" opacity=".45" />
-                <line x1="44" y1="70" x2="56" y2="70" stroke="#3e2410" strokeWidth="0.9" opacity=".45" />
-                {/* metal ferrule joining handle to head */}
-                <rect x="40" y="100" width="20" height="8" rx="2" fill="url(#hg-metal)" stroke="#3a3a44" strokeWidth="0.6" />
-                {/* head — at the bottom, the part that strikes the arrow */}
-                <rect x="10" y="106" width="80" height="34" rx="10" fill="url(#hg-metal)" stroke="#34343d" strokeWidth="1.3" />
-                <rect x="13" y="109" width="74" height="8" rx="4" fill="#fff" opacity=".3" />
-                <rect x="13" y="131" width="74" height="6" rx="3" fill="#000" opacity=".26" />
-                <circle cx="26" cy="123" r="2.6" fill="#34343d" />
-                <circle cx="26" cy="123" r="1.2" fill="#9a9aa8" />
-                <circle cx="74" cy="123" r="2.6" fill="#34343d" />
-                <circle cx="74" cy="123" r="1.2" fill="#9a9aa8" />
-                <ellipse cx="36" cy="116" rx="26" ry="7" fill="url(#hg-shine)" />
+                {/* handle — grip at top */}
+                <rect x="45" y="10" width="10" height="84" rx="5" fill="url(#hg-wood)" />
+                <line x1="45" y1="34" x2="55" y2="34" stroke="#3e2410" strokeWidth="1" opacity=".4" />
+                <line x1="45" y1="58" x2="55" y2="58" stroke="#3e2410" strokeWidth="1" opacity=".4" />
+                {/* ferrule */}
+                <rect x="41" y="92" width="18" height="9" rx="2.5" fill="url(#hg-metal)" stroke="#34343d" strokeWidth=".8" />
+                {/* head — at the bottom, strikes the arrow */}
+                <rect x="6" y="100" width="88" height="42" rx="12" fill="url(#hg-metal)" stroke="#2e2e36" strokeWidth="1.6" />
+                <rect x="10" y="104" width="80" height="9" rx="4.5" fill="#fff" opacity=".32" />
+                <rect x="10" y="131" width="80" height="7" rx="3.5" fill="#000" opacity=".28" />
+                <circle cx="22" cy="121" r="3" fill="#2e2e36" />
+                <circle cx="78" cy="121" r="3" fill="#2e2e36" />
+                <ellipse cx="32" cy="113" rx="28" ry="8" fill="url(#hg-shine)" />
               </svg>
             </div>
           </div>

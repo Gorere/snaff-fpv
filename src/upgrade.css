@@ -279,38 +279,36 @@
 .wheel-ticks span:nth-child(4) { bottom: 12%; left: 50%; transform: translateX(-50%); }
 
 /* ---- hammer rescue animation ----------------------------------------- *
- * The container rotates to the pointer's angle so the hammer sits just outside
- * the rim next to the arrow. The arm pivots at the grip (top): the head swings
- * up on wind-up and comes down onto the arrow on strike — a real hammer motion. */
+ * The arm is positioned by trig (grip just outside the rim at the arrow's
+ * angle), pivots at the grip (top), and the head swings onto the arrow.
+ * arm-rot points the head toward the wheel centre; windup cocks it to the side,
+ * strike swings it down onto the arrow. No container rotation, so the hammer
+ * art never flips — it always reads head-down striking inward. */
 .wheel-hammer {
   position: absolute;
   inset: 0;
   z-index: 40;
-  transform: rotate(var(--hammer-angle, 180deg));
-  transform-origin: center;
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.18s ease;
 }
+.wheel-hammer-windup,
+.wheel-hammer-strike { opacity: 1; }
 .wheel-hammer-arm {
   position: absolute;
-  top: -33%;
-  left: 50%;
   width: 22%;
   aspect-ratio: 100 / 150;
-  transform: translateX(-50%) rotate(0deg) scale(0.15);
-  transform-origin: 50% 4%;          /* pivot at the grip */
+  transform: translate(-50%, 0) rotate(calc(var(--arm-rot, 180deg) + 72deg)) scale(0.2);
+  transform-origin: 50% 0%;          /* pivot at the grip (top) */
   transition: transform 0.4s ease;
   filter: drop-shadow(0 0.6rem 0.9rem rgba(0, 0, 0, 0.6));
 }
-.wheel-hammer-windup { opacity: 1; }
 .wheel-hammer-windup > .wheel-hammer-arm {
-  transform: translateX(-50%) rotate(74deg) scale(1);   /* head cocked up to the side */
+  transform: translate(-50%, 0) rotate(calc(var(--arm-rot, 180deg) + 72deg)) scale(1);
   transition: transform 0.42s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
-.wheel-hammer-strike { opacity: 1; }
 .wheel-hammer-strike > .wheel-hammer-arm {
-  transform: translateX(-50%) rotate(-6deg) scale(1);    /* head swings down onto the arrow */
+  transform: translate(-50%, 0) rotate(calc(var(--arm-rot, 180deg) - 8deg)) scale(1);
   transition: transform 0.1s cubic-bezier(0.5, 0, 0.85, 0.35);
 }
 /* bright impact pulse over the wheel + shake */
