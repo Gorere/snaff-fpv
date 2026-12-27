@@ -299,14 +299,23 @@
 .wheel-hammer-strike { opacity: 1; }
 .wheel-hammer-arm {
   position: absolute;
-  top: -10%;
+  top: -12%;
   left: 50%;
-  width: 20%;
-  aspect-ratio: 120 / 165;
+  width: 23%;
+  aspect-ratio: 1 / 1;
   transform: translateX(calc(-50% - 16%)) rotate(-112deg) scale(0.18);
-  transform-origin: 50% 5%;          /* pivot at the grip (top of the handle) */
+  transform-origin: 54% 20%;        /* pivot at the grip (lands here after the 136° image rotation) */
   transition: transform 0.4s ease;
   filter: drop-shadow(0 0.6rem 0.9rem rgba(0, 0, 0, 0.6));
+}
+.wheel-hammer-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  /* icon ships head-up-right / grip-down-left; rotate so the head points
+     straight down onto the arrow and the grip sits at the pivot */
+  transform: rotate(136deg);
 }
 .wheel-hammer-windup > .wheel-hammer-arm {
   transform: translateX(calc(-50% - 16%)) rotate(-112deg) scale(1);   /* head raised up to the left (windup) */
