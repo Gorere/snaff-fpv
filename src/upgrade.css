@@ -301,19 +301,19 @@
   position: absolute;
   top: -10%;
   left: 50%;
-  width: 19%;
-  aspect-ratio: 100 / 160;
-  transform: translateX(calc(-50% - 9%)) rotate(-112deg) scale(0.18);
-  transform-origin: 50% 6%;          /* pivot at the grip (top of the handle) */
+  width: 20%;
+  aspect-ratio: 120 / 165;
+  transform: translateX(calc(-50% - 16%)) rotate(-112deg) scale(0.18);
+  transform-origin: 50% 5%;          /* pivot at the grip (top of the handle) */
   transition: transform 0.4s ease;
   filter: drop-shadow(0 0.6rem 0.9rem rgba(0, 0, 0, 0.6));
 }
 .wheel-hammer-windup > .wheel-hammer-arm {
-  transform: translateX(calc(-50% - 9%)) rotate(-112deg) scale(1);   /* head raised up to the left (windup) */
+  transform: translateX(calc(-50% - 16%)) rotate(-112deg) scale(1);   /* head raised up to the left (windup) */
   transition: transform 0.42s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 .wheel-hammer-strike > .wheel-hammer-arm {
-  transform: translateX(calc(-50% - 9%)) rotate(10deg) scale(1);   /* head swings left-to-right down onto the arrow */
+  transform: translateX(calc(-50% - 16%)) rotate(10deg) scale(1);   /* head swings left-to-right down onto the arrow */
   transition: transform 0.1s cubic-bezier(0.5, 0, 0.85, 0.35);
 }
 /* bright impact pulse over the wheel + shake */

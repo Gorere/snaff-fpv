@@ -223,39 +223,49 @@ export default function Wheel({
             style={{ "--arm-rot": `${hammerAngle}deg` } as CSSProperties}
           >
             <div className="wheel-hammer-arm">
-              <svg viewBox="0 0 100 160">
+              <svg viewBox="0 0 120 165">
                 <defs>
                   <linearGradient id="hg-metal" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor="#f2f2f7" />
-                    <stop offset=".42" stopColor="#b4b4c2" />
-                    <stop offset="1" stopColor="#52525e" />
+                    <stop offset="0" stopColor="#f4f4f8" />
+                    <stop offset=".4" stopColor="#b6b6c4" />
+                    <stop offset="1" stopColor="#4e4e58" />
+                  </linearGradient>
+                  <linearGradient id="hg-metalFace" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" stopColor="#d2d2dc" />
+                    <stop offset=".5" stopColor="#f0f0f5" />
+                    <stop offset="1" stopColor="#9a9aa8" />
                   </linearGradient>
                   <linearGradient id="hg-wood" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0" stopColor="#6e3f1a" />
-                    <stop offset=".5" stopColor="#a4662f" />
-                    <stop offset="1" stopColor="#5c3315" />
+                    <stop offset="0" stopColor="#724320" />
+                    <stop offset=".5" stopColor="#a8692d" />
+                    <stop offset="1" stopColor="#5e361a" />
                   </linearGradient>
-                  <radialGradient id="hg-shine" cx="30%" cy="16%" r="44%">
-                    <stop offset="0" stopColor="#fff" stopOpacity=".6" />
+                  <radialGradient id="hg-shine" cx="32%" cy="18%" r="42%">
+                    <stop offset="0" stopColor="#fff" stopOpacity=".55" />
                     <stop offset="1" stopColor="#fff" stopOpacity="0" />
                   </radialGradient>
                 </defs>
-                {/* grip — top of the handle, the pivot */}
-                <rect x="44" y="6" width="12" height="14" rx="5" fill="url(#hg-wood)" />
-                {/* handle shaft */}
-                <rect x="45" y="18" width="10" height="82" rx="5" fill="url(#hg-wood)" />
-                <line x1="45" y1="40" x2="55" y2="40" stroke="#3a200d" strokeWidth="1.1" opacity=".5" />
-                <line x1="45" y1="64" x2="55" y2="64" stroke="#3a200d" strokeWidth="1.1" opacity=".5" />
-                <line x1="45" y1="88" x2="55" y2="88" stroke="#3a200d" strokeWidth="1.1" opacity=".5" />
-                {/* ferrule */}
-                <rect x="40" y="98" width="20" height="10" rx="3" fill="url(#hg-metal)" stroke="#2c2c34" strokeWidth=".9" />
-                {/* head — the striking face, hangs down from the grip */}
-                <rect x="4" y="106" width="92" height="48" rx="14" fill="url(#hg-metal)" stroke="#26262e" strokeWidth="1.8" />
-                <rect x="9" y="110" width="82" height="10" rx="5" fill="#fff" opacity=".34" />
-                <rect x="9" y="141" width="82" height="9" rx="4.5" fill="#000" opacity=".3" />
-                <circle cx="20" cy="130" r="3.4" fill="#26262e" />
-                <circle cx="80" cy="130" r="3.4" fill="#26262e" />
-                <ellipse cx="30" cy="120" rx="30" ry="9" fill="url(#hg-shine)" />
+                {/* grip knob — top, the pivot */}
+                <rect x="55" y="4" width="10" height="12" rx="5" fill="url(#hg-wood)" />
+                {/* handle shaft, slightly tapered */}
+                <path d="M55 14 L65 14 L63 96 L57 96 Z" fill="url(#hg-wood)" />
+                <line x1="56" y1="34" x2="64" y2="34" stroke="#3a200d" strokeWidth="1" opacity=".45" />
+                <line x1="56" y1="56" x2="63" y2="56" stroke="#3a200d" strokeWidth="1" opacity=".45" />
+                <line x1="57" y1="78" x2="63" y2="78" stroke="#3a200d" strokeWidth="1" opacity=".45" />
+                {/* metal neck/socket where the handle meets the head */}
+                <rect x="52" y="94" width="16" height="9" rx="2" fill="url(#hg-metal)" stroke="#2c2c34" strokeWidth=".8" />
+                {/* HEAD — a real claw hammer: round flat face on the right, split claw on the left */}
+                {/* claw — curved split prongs (nail puller) */}
+                <path d="M10 96 Q4 112 14 122 L24 116 Q18 108 24 100 Z" fill="url(#hg-metal)" stroke="#26262e" strokeWidth="1.4" />
+                <path d="M16 100 Q13 110 20 118" fill="none" stroke="#26262e" strokeWidth="1.3" opacity=".6" />
+                {/* body of the head */}
+                <path d="M24 96 Q40 88 60 92 Q74 96 78 104 Q80 112 78 120 Q74 128 60 132 Q40 136 24 128 Q18 120 20 112 Q18 104 24 96 Z" fill="url(#hg-metal)" stroke="#26262e" strokeWidth="1.6" />
+                {/* striking face — round, flat, the part that hits the arrow */}
+                <circle cx="74" cy="112" r="15" fill="url(#hg-metalFace)" stroke="#26262e" strokeWidth="1.6" />
+                <circle cx="74" cy="112" r="11" fill="none" stroke="#000" strokeWidth="0.8" opacity=".25" />
+                <ellipse cx="68" cy="105" rx="8" ry="5" fill="url(#hg-shine)" />
+                {/* eye/socket rivet */}
+                <circle cx="60" cy="112" r="2.4" fill="#26262e" />
               </svg>
             </div>
           </div>
