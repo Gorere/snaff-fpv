@@ -278,55 +278,65 @@
 .wheel-ticks span:nth-child(3) { top: 50%; right: 11.5%; transform: translateY(-50%); }
 .wheel-ticks span:nth-child(4) { bottom: 12%; left: 50%; transform: translateX(-50%); }
 
-/* ---- hammer rescue animation ----------------------------------------- */
+/* ---- hammer rescue animation ----------------------------------------- *
+ * The hammer container rotates to the same angle as the pointer so it always
+ * appears just outside the wheel next to the arrow. The inner arm swings for
+ * the wind-up and strike (pivot at the head, which stays on the arrow). */
 .wheel-hammer {
   position: absolute;
-  top: -14%;
-  left: 50%;
+  inset: 0;
   z-index: 40;
-  width: 34%;
-  aspect-ratio: 1;
-  transform: translateX(-50%) rotate(-150deg) scale(0.3);
-  transform-origin: 50% 88%;
-  opacity: 0;
-  transition: transform 0.4s ease, opacity 0.3s ease;
+  transform: rotate(var(--hammer-angle, 180deg));
+  transform-origin: center;
   pointer-events: none;
-  filter: drop-shadow(0 0.5rem 0.8rem rgba(0, 0, 0, 0.55));
+  opacity: 0;
+  transition: opacity 0.18s ease;
 }
-.wheel-hammer-windup {
-  opacity: 1;
-  transform: translateX(-50%) rotate(-58deg) scale(1);
-  transition: transform 0.42s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.12s ease;
+.wheel-hammer-arm {
+  position: absolute;
+  top: -12%;
+  left: 50%;
+  width: 30%;
+  aspect-ratio: 100 / 130;
+  transform: translateX(-50%) rotate(-115deg) scale(0.25);
+  transform-origin: 50% 16%;
+  transition: transform 0.4s ease;
+  filter: drop-shadow(0 0.6rem 0.9rem rgba(0, 0, 0, 0.6));
 }
-.wheel-hammer-strike {
-  opacity: 1;
-  transform: translateX(-50%) rotate(12deg) scale(1);
-  transition: transform 0.11s cubic-bezier(0.5, 0, 0.85, 0.35);
+.wheel-hammer-windup { opacity: 1; }
+.wheel-hammer-windup > .wheel-hammer-arm {
+  transform: translateX(-50%) rotate(-44deg) scale(1);
+  transition: transform 0.42s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
-/* impact flash + shake on the wheel when the hammer strikes */
+.wheel-hammer-strike { opacity: 1; }
+.wheel-hammer-strike > .wheel-hammer-arm {
+  transform: translateX(-50%) rotate(4deg) scale(1);
+  transition: transform 0.1s cubic-bezier(0.5, 0, 0.85, 0.35);
+}
+/* impact flash centred on the pointer's landing spot + wheel shake */
 .upgrade-wheel[data-hammer="strike"]::after {
   position: absolute;
   inset: 0;
   z-index: 35;
-  background: radial-gradient(circle at 50% 12%, rgba(255, 255, 255, 0.85), rgba(255, 211, 107, 0.4) 30%, transparent 60%);
+  background: radial-gradient(circle at 50% 4%, rgba(255, 255, 255, 0.9), rgba(255, 211, 107, 0.45) 26%, transparent 58%);
   content: "";
   pointer-events: none;
   animation: wheelHammerFlash 0.4s ease-out;
 }
 @keyframes wheelHammerFlash {
   0% { opacity: 0; }
-  20% { opacity: 1; }
+  18% { opacity: 1; }
   100% { opacity: 0; }
 }
 .upgrade-wheel[data-hammer="strike"] {
-  animation: wheelHammerShake 0.32s ease-out;
+  animation: wheelHammerShake 0.34s ease-out;
 }
 @keyframes wheelHammerShake {
   0%, 100% { translate: 0 0; }
-  20% { translate: 0.5rem 0.3rem; }
-  40% { translate: -0.4rem -0.2rem; }
-  60% { translate: 0.3rem 0.2rem; }
-  80% { translate: -0.2rem 0; }
+  18% { translate: 0.5rem 0.3rem; }
+  40% { translate: -0.45rem -0.2rem; }
+  62% { translate: 0.3rem 0.2rem; }
+  82% { translate: -0.2rem 0; }
 }
 
 .upgrade-action { position: relative; min-width: 0; }

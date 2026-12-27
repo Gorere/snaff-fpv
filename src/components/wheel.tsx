@@ -1,4 +1,5 @@
 import { useId } from "react";
+import type { CSSProperties } from "react";
 import { setState, useStore } from "../lib/store";
 import LuckyDrop from "./LuckyDrop";
 import { SmokeVideo } from "./MysteryScene";
@@ -97,6 +98,7 @@ export default function Wheel({
   luckyKey = 0,
   turbo = false,
   hammer = "idle",
+  hammerAngle = 180,
 }: {
   chance: number | null;
   rotation: number;
@@ -108,6 +110,7 @@ export default function Wheel({
   luckyKey?: number;
   turbo?: boolean;
   hammer?: "idle" | "windup" | "strike";
+  hammerAngle?: number;
 }) {
   const gradient = useId();
   const texture = useId();
@@ -128,6 +131,7 @@ export default function Wheel({
       data-result={mystery || result === null ? undefined : result ? "won" : "lost"}
       data-lucky={showLucky ? "true" : undefined}
       data-hammer={hammer !== "idle" ? hammer : undefined}
+      style={{ "--hammer-angle": `${hammerAngle}deg` } as CSSProperties}
     >
       <div className="wheel-disc" aria-hidden="true" />
       <div className="wheel-core" aria-hidden="true">
@@ -214,28 +218,45 @@ export default function Wheel({
             <img src={`${ART}spinner-arrow.webp`} alt="" draggable={false} />
           </div>
           <div className={`wheel-hammer${hammer !== "idle" ? ` wheel-hammer-${hammer}` : ""}`} aria-hidden="true" data-testid="upgrade-hammer">
-            <svg viewBox="0 0 120 120">
-              <defs>
-                <linearGradient id="hg-head" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stopColor="#d8d8de" />
-                  <stop offset=".5" stopColor="#9a9aa6" />
-                  <stop offset="1" stopColor="#5a5a66" />
-                </linearGradient>
-                <linearGradient id="hg-handle" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0" stopColor="#7a4a22" />
-                  <stop offset=".5" stopColor="#a86a32" />
-                  <stop offset="1" stopColor="#5e3818" />
-                </linearGradient>
-              </defs>
-              {/* handle */}
-              <rect x="55" y="48" width="9" height="64" rx="4" fill="url(#hg-handle)" transform="rotate(15 59.5 80)" />
-              <rect x="55" y="48" width="3" height="64" rx="1.5" fill="#000" opacity=".18" transform="rotate(15 59.5 80)" />
-              {/* head */}
-              <rect x="34" y="12" width="51" height="26" rx="6" fill="url(#hg-head)" stroke="#3a3a44" strokeWidth="1.5" />
-              <rect x="34" y="12" width="51" height="8" rx="4" fill="#fff" opacity=".25" />
-              <rect x="34" y="30" width="51" height="4" rx="2" fill="#000" opacity=".22" />
-              <circle cx="59.5" cy="25" r="2.5" fill="#3a3a44" />
-            </svg>
+            <div className="wheel-hammer-arm">
+              <svg viewBox="0 0 100 130">
+                <defs>
+                  <linearGradient id="hg-metal" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#eaeaf0" />
+                    <stop offset=".3" stopColor="#b8b8c6" />
+                    <stop offset=".7" stopColor="#787886" />
+                    <stop offset="1" stopColor="#46464f" />
+                  </linearGradient>
+                  <linearGradient id="hg-wood" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" stopColor="#5e3618" />
+                    <stop offset=".35" stopColor="#8c5328" />
+                    <stop offset=".7" stopColor="#7a4a22" />
+                    <stop offset="1" stopColor="#50300f" />
+                  </linearGradient>
+                  <radialGradient id="hg-shine" cx="34%" cy="22%" r="42%">
+                    <stop offset="0" stopColor="#fff" stopOpacity=".55" />
+                    <stop offset="1" stopColor="#fff" stopOpacity="0" />
+                  </radialGradient>
+                </defs>
+                {/* handle */}
+                <rect x="44" y="38" width="12" height="86" rx="5" fill="url(#hg-wood)" />
+                <line x1="44" y1="56" x2="56" y2="56" stroke="#3e2410" strokeWidth="0.9" opacity=".45" />
+                <line x1="44" y1="76" x2="56" y2="76" stroke="#3e2410" strokeWidth="0.9" opacity=".45" />
+                <line x1="44" y1="96" x2="56" y2="96" stroke="#3e2410" strokeWidth="0.9" opacity=".45" />
+                <line x1="44" y1="114" x2="56" y2="114" stroke="#3e2410" strokeWidth="0.9" opacity=".45" />
+                {/* metal ferrule */}
+                <rect x="40" y="34" width="20" height="8" rx="2" fill="url(#hg-metal)" stroke="#3a3a44" strokeWidth="0.6" />
+                {/* head — horizontal cylinder */}
+                <rect x="12" y="8" width="76" height="30" rx="9" fill="url(#hg-metal)" stroke="#34343d" strokeWidth="1.3" />
+                <rect x="14" y="10" width="72" height="7" rx="4" fill="#fff" opacity=".3" />
+                <rect x="14" y="31" width="72" height="5" rx="2.5" fill="#000" opacity=".26" />
+                <circle cx="26" cy="23" r="2.4" fill="#34343d" />
+                <circle cx="26" cy="23" r="1.1" fill="#9a9aa8" />
+                <circle cx="74" cy="23" r="2.4" fill="#34343d" />
+                <circle cx="74" cy="23" r="1.1" fill="#9a9aa8" />
+                <ellipse cx="36" cy="16" rx="24" ry="6.5" fill="url(#hg-shine)" />
+              </svg>
+            </div>
           </div>
           <div className="wheel-readout" data-testid="upgrade-spinner-chance-value" aria-live="polite">
             <strong>{percent.toFixed(2)}%</strong>

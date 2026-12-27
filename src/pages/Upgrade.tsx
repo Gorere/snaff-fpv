@@ -156,6 +156,7 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
   const [sceneTick, setSceneTick] = useState(0);
   const [faq, setFaq] = useState(false);
   const [hammerPhase, setHammerPhase] = useState<"idle" | "windup" | "strike">("idle");
+  const [hammerAngle, setHammerAngle] = useState(180);
   const timer = useRef<number | null>(null);
   const spinSeq = useRef(0);
   const stopSound = useRef<() => void>(() => {});
@@ -236,6 +237,7 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
     setWinReveal(null);
     setDuration(0);
     setHammerPhase("idle");
+    setHammerAngle(180);
   }
 
   /** Filters the list to the preset's price window and selects the item closest to its chance. */
@@ -425,6 +427,7 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
       setBalStake(0);
       setSpinning(false);
       setHammerPhase("idle");
+      setHammerAngle(180);
 
       if (!won) {
         settlePending();
@@ -498,6 +501,7 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
       const overshoot = 4 + Math.random() * 5;
       const loseAngle = 180 + halfWin + overshoot; // just past the zone edge — a clear near-miss
       const winAngle = 180 + (Math.random() - 0.5) * Math.min(sweep * 0.6, 40); // safely inside the zone
+      setHammerAngle(loseAngle);
 
       const phase1Ms = reduced ? 200 : Math.round((turbo ? TURBO_MS : SPIN_MS) * 0.72);
       const windupMs = reduced ? 80 : 420;
@@ -592,6 +596,7 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
             luckyKey={round?.id ?? 0}
             turbo={turbo}
             hammer={hammerPhase}
+            hammerAngle={hammerAngle}
           />
         </div>
         <WheelControls spinning={busy} mystery={mystery} />
