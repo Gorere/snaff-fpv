@@ -26,7 +26,7 @@ export default function ClickerPage({ db, returnCase, initialTab = "clicker" }: 
   const [popClicks, setPopClicks] = useState(false);
   const idRef = useRef(0);
   const particles = useRef<ParticleHandle>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
 
   // pulse the stat tiles when their values change
   const prevBalance = useRef(balance);
@@ -46,19 +46,16 @@ export default function ClickerPage({ db, returnCase, initialTab = "clicker" }: 
       quests: applyQuestEvent(s.quests, { t: "click" }),
     }));
     sfx.click();
-    // particle coords are relative to the whole stage (the canvas covers the
-    // full section, not just the coin) so sparks can spread out and fall freely.
-    const sr = stageRef.current?.getBoundingClientRect();
-    const x = sr ? e.clientX - sr.left : e.clientX;
-    const y = sr ? e.clientY - sr.top : e.clientY;
+    // Coords are relative to the whole page: the particle canvas and the
+    // floating "+5" both live at page level, so sparks are never clipped by the
+    // coin square or the section bounds — they fall freely and fade out.
+    const pr = pageRef.current?.getBoundingClientRect();
+    const x = pr ? e.clientX - pr.left : e.clientX;
+    const y = pr ? e.clientY - pr.top : e.clientY;
     particles.current?.burst(x, y, 24);
     particles.current?.ripple(x, y);
-    // floats use coords relative to the coin button (where the "+5" text rises)
-    const rect = e.currentTarget.getBoundingClientRect();
-    const fx = e.detail ? e.clientX - rect.left : rect.width / 2;
-    const fy = e.detail ? e.clientY - rect.top : rect.height / 2;
     const id = ++idRef.current;
-    setFloats((f) => [...f.slice(-25), { id, x: fx, y: fy }]);
+    setFloats((f) => [...f.slice(-25), { id, x, y }]);
     setTimeout(() => setFloats((f) => f.filter((x) => x.id !== id)), 1000);
     setPressed(true);
     setTimeout(() => setPressed(false), 90);
@@ -70,8 +67,21 @@ export default function ClickerPage({ db, returnCase, initialTab = "clicker" }: 
   const pct = next ? Math.min(100, (balance / next.price) * 100) : 100;
 
   return (
-    <div className="animate-page-in relative mx-auto w-full max-w-[120rem] overflow-hidden px-[2rem] py-[4rem]">
+    <div ref={pageRef} className="animate-page-in relative mx-auto w-full max-w-[120rem] overflow-hidden px-[2rem] py-[4rem]">
       <div className="fx-aurora"><div className="fx-orb" /></div>
+      {/* particle canvas spans the entire page so sparks never hit a clip edge */}
+      <ParticleCanvas ref={particles} className="pointer-events-none absolute inset-0 z-20 h-full w-full" ambient coins />
+      {/* floating "+5" — page level so it renders above the particle canvas */}
+      {floats.map((f) => (
+        <span
+          key={f.id}
+          className="float-up pointer-events-none absolute z-30 flex items-center gap-[0.5rem] font-oswald text-[2.8rem] font-[700] text-[#6ef0ad]"
+          style={{ left: f.x, top: f.y, textShadow: "0 0 1rem rgba(110,240,173,0.7)" }}
+        >
+          +{PER_CLICK}
+          <Coin className="h-[2.2rem] w-[2.2rem]" />
+        </span>
+      ))}
 
       <div className="relative z-10 text-center">
         <div className="fx-hero-sheen inline-block">
@@ -109,14 +119,23 @@ export default function ClickerPage({ db, returnCase, initialTab = "clicker" }: 
 
       {tab === "quests" && <QuestsPanel />}
 
-      <div ref={stageRef} className={cn("relative z-10 mt-[4rem] grid items-center gap-[2.4rem] lg:grid-cols-[1fr_auto_1fr]", tab !== "clicker" && "hidden")}>
-        <ParticleCanvas ref={particles} className="pointer-events-none absolute inset-0 z-20 h-full w-full" ambient coins />
-        {/* stats */}
+      <div className={cn("relative z-10 mt-[4rem] grid items-center gap-[2.4rem] lg:grid-cols-[1fr_auto_1fr]", tab !== "clicker" && "hidden")}>
+        {/* stats — fx-rise lives on the wrapper, fx-pop on the inner card, so the
+            pop pulse never restarts the entrance animation (which was making the
+            tiles flash invisible on every click). */}
         <div className="order-2 grid grid-cols-2 gap-[1.2rem] lg:order-1 lg:grid-cols-1">
-          <Stat label="Баланс" pop={popBalance} className="fx-rise" delay={0.05} value={<Price value={balance} className="text-[2.4rem] text-white" coin="h-[2.2rem] w-[2.2rem]" />} />
-          <Stat label="Кликов" pop={popClicks} className="fx-rise" delay={0.15} value={<span className="font-sofia text-[2.4rem] font-bold text-white">{fmtInt(clicks)}</span>} />
-          <Stat label="Заработано всего" className="fx-rise" delay={0.25} value={<Price value={earned} className="text-[2.4rem] text-[#6ef0ad]" coin="h-[2.2rem] w-[2.2rem]" />} />
-          <Stat label="За клик" className="fx-rise" delay={0.35} value={<Price value={PER_CLICK} className="text-[2.4rem] text-white" coin="h-[2.2rem] w-[2.2rem]" />} />
+          <div className="fx-rise" style={{ animationDelay: "0.05s" }}>
+            <Stat label="Баланс" pop={popBalance} value={<Price value={balance} className="text-[2.4rem] text-white" coin="h-[2.2rem] w-[2.2rem]" />} />
+          </div>
+          <div className="fx-rise" style={{ animationDelay: "0.15s" }}>
+            <Stat label="Кликов" pop={popClicks} value={<span className="font-sofia text-[2.4rem] font-bold text-white">{fmtInt(clicks)}</span>} />
+          </div>
+          <div className="fx-rise" style={{ animationDelay: "0.25s" }}>
+            <Stat label="Заработано всего" value={<Price value={earned} className="text-[2.4rem] text-[#6ef0ad]" coin="h-[2.2rem] w-[2.2rem]" />} />
+          </div>
+          <div className="fx-rise" style={{ animationDelay: "0.35s" }}>
+            <Stat label="За клик" value={<Price value={PER_CLICK} className="text-[2.4rem] text-white" coin="h-[2.2rem] w-[2.2rem]" />} />
+          </div>
         </div>
 
         {/* coin */}
@@ -138,48 +157,70 @@ export default function ClickerPage({ db, returnCase, initialTab = "clicker" }: 
             >
               <svg viewBox="0 0 200 200" className="aspect-square w-full drop-shadow-[0_1.5rem_3rem_rgba(68,201,135,.45)]" aria-hidden="true">
                 <defs>
-                  <radialGradient id="cgFace" cx="38%" cy="32%" r="75%">
-                    <stop offset="0" stopColor="#9af5c6" />
-                    <stop offset=".4" stopColor="#44c987" />
-                    <stop offset=".8" stopColor="#2a8a55" />
-                    <stop offset="1" stopColor="#1a5a38" />
+                  <radialGradient id="coinFace" cx="38%" cy="28%" r="82%">
+                    <stop offset="0" stopColor="#aef9cb" />
+                    <stop offset=".32" stopColor="#52cc8e" />
+                    <stop offset=".68" stopColor="#2b8a56" />
+                    <stop offset="1" stopColor="#123d27" />
                   </radialGradient>
-                  <linearGradient id="cgRim" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor="#bff8da" />
-                    <stop offset=".5" stopColor="#44c987" />
-                    <stop offset="1" stopColor="#1f7a4c" />
+                  <linearGradient id="coinRim" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#d8ffe9" />
+                    <stop offset=".22" stopColor="#7ad6a0" />
+                    <stop offset=".5" stopColor="#3c9d65" />
+                    <stop offset=".78" stopColor="#1d6440" />
+                    <stop offset="1" stopColor="#0d3522" />
                   </linearGradient>
-                  <linearGradient id="cgInner" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0" stopColor="#0f3a27" />
-                    <stop offset="1" stopColor="#08201800" />
+                  <linearGradient id="coinGold" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#ffe9a8" />
+                    <stop offset=".5" stopColor="#d4a83a" />
+                    <stop offset="1" stopColor="#8a6418" />
                   </linearGradient>
+                  <radialGradient id="coinVig" cx="50%" cy="42%" r="62%">
+                    <stop offset=".5" stopColor="#06281a00" />
+                    <stop offset="1" stopColor="#06281a" />
+                  </radialGradient>
+                  <radialGradient id="coinSpec" cx="34%" cy="24%" r="36%">
+                    <stop offset="0" stopColor="#ffffff" stopOpacity=".55" />
+                    <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+                  </radialGradient>
                 </defs>
-                <circle cx="100" cy="100" r="92" fill="url(#cgRim)" />
-                <circle cx="100" cy="100" r="92" fill="none" stroke="#bff8da" strokeWidth="1.5" opacity=".5" />
-                <circle cx="100" cy="100" r="84" fill="url(#cgFace)" />
-                <circle cx="100" cy="100" r="84" fill="url(#cgInner)" opacity=".35" />
-                <circle cx="100" cy="100" r="70" fill="none" stroke="#bff8da" strokeWidth="2" opacity=".35" strokeDasharray="2 4" />
-                {/* embossed dots ring */}
-                {Array.from({ length: 36 }).map((_, i) => {
-                  const a = (i / 36) * Math.PI * 2;
-                  return <circle key={i} cx={100 + Math.cos(a) * 77} cy={100 + Math.sin(a) * 77} r="1.2" fill="#bff8da" opacity=".5" />;
+
+                {/* beveled metal rim */}
+                <circle cx="100" cy="100" r="95" fill="url(#coinRim)" />
+                <circle cx="100" cy="100" r="95" fill="none" stroke="#eafff2" strokeWidth="0.8" opacity=".3" />
+
+                {/* reeded edge ticks (real coin edge) */}
+                {Array.from({ length: 88 }).map((_, i) => {
+                  const a = (i / 88) * Math.PI * 2;
+                  const r1 = 87, r2 = 93.5;
+                  return <line key={i} x1={100 + Math.cos(a) * r1} y1={100 + Math.sin(a) * r1} x2={100 + Math.cos(a) * r2} y2={100 + Math.sin(a) * r2} stroke="#d8ffe9" strokeWidth="0.85" opacity=".28" />;
                 })}
-                <text x="100" y="128" textAnchor="middle" fontSize="86" fontWeight="900" fill="#fff" fontFamily="Oswald, sans-serif" style={{ filter: "drop-shadow(0 2px 3px rgba(0,0,0,.4))" }}>
-                  ₽
-                </text>
-                <ellipse cx="78" cy="68" rx="38" ry="22" fill="#fff" opacity=".18" />
+
+                {/* gold inner rim */}
+                <circle cx="100" cy="100" r="86.5" fill="none" stroke="url(#coinGold)" strokeWidth="1.4" opacity=".8" />
+
+                {/* emerald face + vignette for depth */}
+                <circle cx="100" cy="100" r="85" fill="url(#coinFace)" />
+                <circle cx="100" cy="100" r="85" fill="url(#coinVig)" opacity=".6" />
+
+                {/* guilloché engraved rings */}
+                {[80, 73, 66, 59].map((r) => (
+                  <circle key={r} cx="100" cy="100" r={r} fill="none" stroke="#d8ffe9" strokeWidth="0.6" opacity=".06" />
+                ))}
+
+                {/* inner gold bezel framing the symbol */}
+                <circle cx="100" cy="100" r="54" fill="none" stroke="url(#coinGold)" strokeWidth="1" opacity=".4" />
+                <circle cx="100" cy="100" r="54" fill="none" stroke="#06281a" strokeWidth="0.6" opacity=".45" />
+
+                {/* embossed ₽ — dark shadow, light bevel, main face */}
+                <text x="101.6" y="131.5" textAnchor="middle" fontSize="82" fontWeight="900" fill="#06281a" opacity=".55" fontFamily="Oswald, sans-serif">₽</text>
+                <text x="99.4" y="129.2" textAnchor="middle" fontSize="82" fontWeight="900" fill="#d8ffe9" opacity=".4" fontFamily="Oswald, sans-serif">₽</text>
+                <text x="100" y="130" textAnchor="middle" fontSize="82" fontWeight="900" fill="#f2fff7" fontFamily="Oswald, sans-serif" style={{ filter: "drop-shadow(0 1px 1px rgba(6,40,26,.5))" }}>₽</text>
+
+                {/* specular highlight */}
+                <ellipse cx="72" cy="62" rx="42" ry="27" fill="url(#coinSpec)" />
               </svg>
             </div>
-            {floats.map((f) => (
-              <span
-                key={f.id}
-                className="float-up pointer-events-none absolute z-30 flex items-center gap-[0.5rem] font-oswald text-[2.8rem] font-[700] text-[#6ef0ad]"
-                style={{ left: f.x, top: f.y, textShadow: "0 0 1rem rgba(110,240,173,0.7)" }}
-              >
-                +{PER_CLICK}
-                <Coin className="h-[2.2rem] w-[2.2rem]" />
-              </span>
-            ))}
           </button>
         </div>
 
@@ -218,9 +259,9 @@ export default function ClickerPage({ db, returnCase, initialTab = "clicker" }: 
   );
 }
 
-function Stat({ label, value, pop, className, delay }: { label: string; value: React.ReactNode; pop?: boolean; className?: string; delay?: number }) {
+function Stat({ label, value, pop }: { label: string; value: React.ReactNode; pop?: boolean }) {
   return (
-    <div className={cn("fx-card fx-glass rounded-[0.4rem] p-[1.6rem]", className, pop && "fx-pop")} style={delay ? { animationDelay: `${delay}s` } : undefined}>
+    <div className={cn("fx-card fx-glass rounded-[0.4rem] p-[1.6rem]", pop && "fx-pop")}>
       <div className="text-[1.2rem] uppercase tracking-wider text-white/40">{label}</div>
       <div className="mt-[0.5rem]">{value}</div>
     </div>

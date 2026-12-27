@@ -41,13 +41,13 @@ const ParticleCanvas = forwardRef<ParticleHandle, { className?: string; ambient?
         if (REDUCED) return;
         for (let i = 0; i < count; i++) {
           const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.6;
-          const sp = 1.4 + Math.random() * 4;            // gentler spread so they linger & fall
+          const sp = 1.2 + Math.random() * 3.2;          // gentle spread so they linger & fall
           const isCoin = coins && Math.random() < 0.22;
           parts.current.push({
             x, y,
             vx: Math.cos(ang) * sp,
-            vy: Math.sin(ang) * sp - 1.4,                // softer upward kick
-            life: 0, max: 1.0 + Math.random() * 0.9,     // longer life → fall & fade slowly
+            vy: Math.sin(ang) * sp - 1.0,                // soft upward kick
+            life: 0, max: 1.0 + Math.random() * 0.6,     // fall gently then fade out
             size: isCoin ? 3 + Math.random() * 3 : 1.5 + Math.random() * 3,
             color: isCoin ? "#ffd36b" : SPARK_COLORS[(Math.random() * SPARK_COLORS.length) | 0],
             rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.4,
@@ -140,8 +140,8 @@ const ParticleCanvas = forwardRef<ParticleHandle, { className?: string; ambient?
           if (p.life >= p.max) { parts.current.splice(i, 1); continue; }
           const u = p.life / p.max;
           if (p.kind !== "glow") {
-            p.vy += 12 * dt;             // gravity — pull them down to fall
-            p.vx *= 0.96; p.vy *= 0.985; // friction so they settle instead of flying off
+            p.vy += 10 * dt;             // gentle gravity — let them fall and fade
+            p.vx *= 0.95; p.vy *= 0.985; // friction so they settle instead of flying off
             p.x += p.vx; p.y += p.vy; p.rot += p.vr;
           }
           // hold full brightness for the first half, then fade out smoothly
