@@ -503,7 +503,9 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
       const winAngle = 180 + (Math.random() - 0.5) * Math.min(sweep * 0.6, 40); // safely inside the zone
       setHammerAngle(loseAngle);
 
-      const phase1Ms = reduced ? 200 : Math.round((turbo ? TURBO_MS : SPIN_MS) * 0.72);
+      // Phase 1 uses the SAME duration as a normal spin so the arrow speed is
+      // indistinguishable from a regular roll — the hammer only adds time after.
+      const phase1Ms = reduced ? 250 : turbo ? TURBO_MS : SPIN_MS;
       const windupMs = reduced ? 80 : 420;
       const strikeMs = reduced ? 60 : 720;
 
