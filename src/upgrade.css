@@ -299,9 +299,9 @@
 .wheel-hammer-strike { opacity: 1; }
 .wheel-hammer-arm {
   position: absolute;
-  top: -14%;
+  top: -10%;
   left: 50%;
-  width: 26%;
+  width: 19%;
   aspect-ratio: 100 / 160;
   transform: translateX(-50%) rotate(-112deg) scale(0.18);
   transform-origin: 50% 6%;          /* pivot at the grip (top of the handle) */
