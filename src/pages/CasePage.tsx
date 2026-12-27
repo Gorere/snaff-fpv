@@ -1,16 +1,19 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Coin, GreenButton, ItemImage } from "../components/chrome";
+import { Coin, GreenButton, ItemImage, preloadItemImage } from "../components/chrome";
 import CaseScene from "../components/CaseScene";
 import type { CaseSceneHandle } from "../components/CaseScene";
-import { OpenedCard, Roulette, TOP_DROP_MULTIPLIER, rouletteBox, rouletteSize } from "../components/CaseRoulette";
+import { OpenedCard, Roulette, rouletteBox, rouletteSize } from "../components/CaseRoulette";
+import UltraCaseIntro from "../components/UltraCaseIntro";
+import { cinematicVideo, INTRO_CASES, INTRO_MS, TOP_DROP_MULTIPLIER, TopDropIntro } from "../components/CaseTopDrop";
 import type { DB, Item } from "../lib/data";
-import { rollCase, splitName } from "../lib/data";
-import { sfx } from "../lib/sound";
-import { getState, newInventoryItems, pushDrop, setState, useStore } from "../lib/store";
+import { fmt, itemArtScale, rollCase, rollTopDrop, splitName, topDropThreshold } from "../lib/data";
+import { rightAltHeld } from "../lib/secret";
+import { preloadSounds, sfx } from "../lib/sound";
+import { getState, newInventoryItems, pushDrop, setState, trackQuest, trackRtpResults, useStore } from "../lib/store";
 import type { InvItem } from "../lib/store";
 
-type Phase = "idle" | "opening" | "spinning" | "opened";
-type Result = { inv: InvItem; item: Item };
+type Phase = "idle" | "opening" | "intro" | "spinning" | "opened";
+type Result = { inv: InvItem; item: Item; top: boolean };
 
 const SCENE_DESKTOP = 58;
 const SCENE_MOBILE = 34.7;
@@ -27,13 +30,17 @@ function useMobile() {
   return mobile;
 }
 
-const wait = (ms: number) => new Promise((done) => window.setTimeout(done, ms));
+/** Призы засчитываются в заданиях и в общем RTP, когда результат показан (или когда игрок ушёл, не дождавшись его). */
+function trackResults(list: Result[], casePrice: number) {
+  for (const r of list) trackQuest({ t: "drop", price: r.item.price, color: r.item.color, top: r.top, casePrice });
+  trackRtpResults(list.map((r) => r.top));
+}
 
 function GridCard({ item }: { item: Item }) {
   const { weapon, skin } = splitName(item.name);
   return (
     <div className="case-grid-card" style={{ ["--rarity" as string]: item.color }} title={item.name}>
-      <div className="case-grid-image"><ItemImage src={item.img} loading="lazy" /></div>
+      <div className="case-grid-image"><ItemImage src={item.img} loading="lazy" style={{ transform: `scale(${itemArtScale(item)})` }} /></div>
       <div className="case-grid-text"><span>{weapon || " "}</span><span>{skin || " "}</span></div>
     </div>
   );
@@ -49,36 +56,48 @@ export default function CasePage({ db, slug }: { db: DB; slug: string }) {
   const [fast, setFast] = useState(false);
   const [phase, setPhase] = useState<Phase>("idle");
   const [results, setResults] = useState<Result[]>([]);
-  const [rolling, setRolling] = useState(0);
-  const [revealed, setRevealed] = useState(false);
+  const [startedAt, setStartedAt] = useState(0);
+  const [quiet, setQuiet] = useState(false);
   const [sold, setSold] = useState<Set<string>>(new Set());
   const [scale, setScale] = useState(1);
   const scene = useRef<CaseSceneHandle>(null);
   const page = useRef<HTMLDivElement>(null);
-  const alive = useRef(true);
-  const stopRoll = useRef<() => void>(() => {});
-  const finished = useRef(0);
+  const pending = useRef<Result[] | null>(null);
+  const openingTimer = useRef<number | undefined>(undefined);
+  const stopSound = useRef<() => void>(() => {});
+  const startRoll = useRef<() => void>(() => {});
+
+  const casePrice = useRef(0);
+  casePrice.current = c?.price ?? 0;
 
   // The case "lands" with the original impact sound when the page opens.
   useEffect(() => {
-    alive.current = true;
-    const frame = requestAnimationFrame(() => sfx.caseImpact());
+    const frame = requestAnimationFrame(() => {
+      if (!pending.current) stopSound.current = sfx.caseImpact();
+    });
     return () => {
-      alive.current = false;
+      // The prizes are already in the inventory, so leaving mid-spin must not lose their quest progress.
+      if (pending.current) trackResults(pending.current, casePrice.current);
+      pending.current = null;
+      window.clearTimeout(openingTimer.current);
       cancelAnimationFrame(frame);
-      stopRoll.current();
+      stopSound.current();
     };
   }, []);
 
   useEffect(() => {
-    if (!sound) stopRoll.current();
+    if (!sound) stopSound.current();
+    else preloadSounds(["Case_Open_KeyUnlock.m4a", "Case_Roll_Tick_Slow.m4a", "Case_Drop_Common.m4a", "Case_Drop_Rare.m4a"]);
   }, [sound]);
 
-  // Desktop roulettes are laid out at 1540 design px and scaled to the page, as on the original.
+  // The rem unit already scales with the desktop viewport. Fit only the excess.
   useLayoutEffect(() => {
     const el = page.current;
-    if (!el || mobile) return;
-    const fit = () => setScale(Math.min(1, el.clientWidth / 1540));
+    if (!el) return;
+    const fit = () => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      setScale(Math.min(1, el.clientWidth / ((mobile ? 36 : 154) * rem)));
+    };
     fit();
     const observer = new ResizeObserver(fit);
     observer.observe(el);
@@ -86,6 +105,9 @@ export default function CasePage({ db, slug }: { db: DB; slug: string }) {
   }, [mobile]);
 
   const items = useMemo(() => (c ? c.items.map((id) => db.items.get(id)!).filter(Boolean) : []), [c, db]);
+  // A drop is a top drop at 4× the case price; for the most expensive cases, where
+  // nothing reaches that multiple, the richest tier of the pool counts instead.
+  const topThreshold = c ? topDropThreshold(c, db, TOP_DROP_MULTIPLIER) : Infinity;
   const gridItems = useMemo(() => [...items].sort((a, b) => b.price - a.price), [items]);
 
   if (!c) {
@@ -103,97 +125,109 @@ export default function CasePage({ db, slug }: { db: DB; slug: string }) {
   const shownCount = options.includes(count) ? count : options[options.length - 1];
   const total = shownCount * c.price;
   const canPay = balance >= total;
-  const busy = phase === "opening" || phase === "spinning";
-  const rouletteVisible = phase === "spinning" || phase === "opened";
+  const revealed = phase === "opened";
+  const busy = phase !== "idle" && !revealed;
+  const rouletteVisible = phase === "spinning" || revealed;
   const activeCount = results.length || shownCount;
   const size = rouletteSize(activeCount, mobile);
   const box = rouletteBox(size);
   const sceneHeight = mobile ? SCENE_MOBILE : SCENE_DESKTOP;
-  const sellArea = revealed && activeCount > 1 ? (mobile ? 4.1 : 5.4) : 0;
+  const sellArea = activeCount > 1 ? (mobile ? 4.1 : 5.4) : 0;
 
   // Geometry of the roulette stack (rem).
   const columns = mobile ? 1 : activeCount <= 1 ? 1 : activeCount <= 4 ? 2 : 3;
   const rows = Math.ceil(activeCount / columns);
   const mobileScale = 360 / box.w;
   const cellW = mobile ? 36 : box.w / 10;
-  const cellH = (mobile ? (box.h * mobileScale) / 10 : box.h / 10) + sellArea;
-  const gap = mobile ? 1 : activeCount > 1 ? 2 : 0;
+  const viewportH = (mobile ? box.h * mobileScale : box.h) / 10;
+  const cellH = viewportH + sellArea;
+  const rowGap = 1;
+  const columnGap = activeCount > 2 && !mobile ? 2 : 0;
   const nativeW = mobile ? 36 : 154;
-  const nativeH = rows * cellH + (rows - 1) * gap;
-  const visualScale = mobile ? 1 : scale;
-  const top = Math.max(4, (sceneHeight - nativeH) / 2);
-  const spacer = rouletteVisible ? Math.max(sceneHeight, nativeH * visualScale + 8) : Math.max(sceneHeight, (box.h * visualScale) / 10);
+  const nativeH = rows * cellH + (rows - 1) * rowGap;
+  const top = Math.max(4, (sceneHeight - nativeH * scale) / 2);
+  const spacer = rouletteVisible ? Math.max(sceneHeight, nativeH * scale + 8) : sceneHeight;
 
-  // Everything worth at least 2× the case price is a top drop (the original's "rare" rule).
-  const isTopDrop = (item: Item) => item.price >= TOP_DROP_MULTIPLIER * c.price;
-  const hasTopDrop = results.some((r) => isTopDrop(r.item));
+  // The first longest reel signals completion for the whole synchronized batch.
+  const topIndex = results.findIndex((r) => r.top);
+  const hasTopDrop = topIndex !== -1;
   const unsold = results.filter((r) => !sold.has(r.inv.uid));
   const unsoldValue = unsold.reduce((sum, r) => sum + r.item.price, 0);
 
-  function finishRound(list: Result[]) {
-    stopRoll.current();
-    // A drop worth at least twice the price of one case gets the rare sting.
-    const rare = list.some((r) => isTopDrop(r.item));
-    if (rare) sfx.caseDropRare();
-    else sfx.caseDropCommon();
-    setRevealed(true);
+  function finishRound(skip = false) {
+    const list = pending.current;
+    if (!list || !c) return;
+    pending.current = null;
+    window.clearTimeout(openingTimer.current);
+    stopSound.current();
+    // Rare audio starts at 2x; the visual top drop is a separate 4x event.
+    const rare = list.some((r) => r.item.price >= 2 * c.price);
+    stopSound.current = rare ? sfx.caseDropRare() : sfx.caseDropCommon();
+    trackResults(list, c.price);
+    setQuiet(skip);
     setPhase("opened");
-    list.forEach((r) => pushDrop({ itemId: r.item.id, caseSlug: c!.slug, nick: "Вы", source: "case", mine: true }));
+    list.forEach((r) => pushDrop({ itemId: r.item.id, caseSlug: c.slug, nick: "Вы", source: "case", mine: true }));
   }
 
-  async function open() {
-    if (busy || !canPay || getState().balance < total) return;
+  function open(event: React.MouseEvent) {
+    if (!c || !items.length || pending.current || busy || !canPay || getState().balance < total) return;
+    // Hidden: opened with the right Alt held, every case gives a random top drop.
+    const secret = rightAltHeld(event);
     setMenu(false);
     const n = shownCount;
-    const wasOpened = phase === "opened";
-    const winners = Array.from({ length: n }, () => rollCase(c!, db));
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const rtpValue = getState().rtp.value;
+    const winners = Array.from({ length: n }, () => (secret ? rollTopDrop(c, db, TOP_DROP_MULTIPLIER) : rollCase(c, db, rtpValue)));
+    new Set(winners).forEach(preloadItemImage);
     const added = newInventoryItems(winners.map((w) => w.id), "case");
     const best = winners.reduce((a, b) => (b.price > a.price ? b : a));
+    const list = added.map((inv, i) => ({
+      inv, item: winners[i], top: secret || (c.price > 0 && winners[i].price >= topThreshold),
+    }));
+    pending.current = list;
     // The purchase is committed right away, as the original's server does.
     setState((s) => ({
-      balance: s.balance - n * c!.price,
+      balance: s.balance - total,
       inventory: [...added, ...s.inventory],
       casesOpened: s.casesOpened + n,
       bestDrop: !s.bestDrop || best.price > s.bestDrop.price ? { itemId: best.id, price: best.price } : s.bestDrop,
     }));
-    const list = added.map((inv, i) => ({ inv, item: winners[i] }));
-
-    setPhase("opening");
-    if (wasOpened) {
-      // Previous drops fade away before the new round.
-      setRevealed(false);
-      await wait(320);
-      if (!alive.current) return;
-    }
-    setResults([]);
-    setSold(new Set());
-    const ready = scene.current?.isReady() ?? false;
-    try {
-      if (ready) scene.current?.playOpenEffect();
-    } catch {
-      /* the roulette still runs without the 3D effect */
-    }
-    requestAnimationFrame(() => sfx.caseUnlock());
-    await wait(ready ? (mobile ? 2000 : 1800) : 0);
-    if (!alive.current) return;
-
+    trackQuest({ t: "case", n, price: c.price });
     setResults(list);
-    if (fast) {
-      // Fast mode skips the roulette and shows the drops at once.
-      setPhase("spinning");
-      setRolling(0);
-      requestAnimationFrame(() => alive.current && finishRound(list));
-      return;
-    }
-    finished.current = 0;
-    setPhase("spinning");
-    setRolling((k) => k + 1);
-    if (getState().sound) stopRoll.current = sfx.caseRoll();
-  }
+    setSold(new Set());
+    setStartedAt(0);
+    stopSound.current();
+    if (reduced || fast) return finishRound(reduced);
 
-  function onRouletteDone() {
-    finished.current += 1;
-    if (finished.current === results.length) finishRound(results);
+    let begun = false;
+    const beginRoll = () => {
+      if (begun || pending.current !== list) return;
+      begun = true;
+      window.clearTimeout(openingTimer.current);
+      stopSound.current();
+      stopSound.current = sfx.caseRoll();
+      setStartedAt(performance.now());
+      setPhase("spinning");
+    };
+    startRoll.current = beginRoll;
+    // On Ultra-Premium cases a top drop shows the short cinematic of THIS case:
+    // it falls onto the floor, opens its lid with bright light, then the roll begins.
+    const isUltraIntro = c.section === "ultra-premium" && list.some((r) => r.top);
+    const intro = isUltraIntro || (list.some((r) => r.top) && INTRO_CASES.has(slug));
+    const videoSrc = isUltraIntro ? undefined : cinematicVideo(slug, mobile);
+    setPhase(intro ? "intro" : "opening");
+    if (!intro) {
+      try {
+        scene.current?.playOpenEffect();
+      } catch {
+        /* The roulette also works without a 3D scene. */
+      }
+    }
+    // The UltraCaseIntro plays its own impact / unlock / light sound on its timeline.
+    if (!isUltraIntro) stopSound.current = sfx.caseUnlock();
+    if (!isUltraIntro && (!intro || !videoSrc)) {
+      openingTimer.current = window.setTimeout(beginRoll, intro ? INTRO_MS : mobile ? 2000 : 1800);
+    }
   }
 
   function sell(list: Result[]) {
@@ -201,10 +235,12 @@ export default function CasePage({ db, slug }: { db: DB; slug: string }) {
     const sellable = list.filter((r) => owned.has(r.inv.uid) && !sold.has(r.inv.uid));
     if (!sellable.length) return;
     const uids = new Set(sellable.map((r) => r.inv.uid));
+    const value = sellable.reduce((sum, r) => sum + r.item.price, 0);
     setState((s) => ({
-      balance: s.balance + sellable.reduce((sum, r) => sum + r.item.price, 0),
+      balance: s.balance + value,
       inventory: s.inventory.filter((i) => !uids.has(i.uid)),
     }));
+    trackQuest({ t: "sell", n: sellable.length, value });
     setSold((prev) => new Set([...prev, ...uids]));
     sfx.sell();
   }
@@ -216,8 +252,30 @@ export default function CasePage({ db, slug }: { db: DB; slug: string }) {
         <div className="case-backdrop-dim" style={{ opacity: rouletteVisible ? 1 : 0 }} />
       </div>
       <div className="case-scene-host">
-        <CaseScene ref={scene} image={c.image} mobile={mobile} hidden={rouletteVisible} />
+        <CaseScene ref={scene} image={c.image} mobile={mobile} hidden={rouletteVisible || phase === "intro"} />
       </div>
+      {phase === "intro" && hasTopDrop && (
+        c.section === "ultra-premium" ? (
+          <UltraCaseIntro
+            slug={slug}
+            image={c.image}
+            title={c.title}
+            color={results[topIndex].item.color}
+            maxTier={results[topIndex].item.price >= c.price * 8}
+            onFinish={() => startRoll.current()}
+            onSkip={() => startRoll.current()}
+          />
+        ) : (
+          <TopDropIntro
+            image={c.image}
+            title={c.title}
+            color={results[topIndex].item.color}
+            videoSrc={cinematicVideo(slug, mobile)}
+            onFinish={() => startRoll.current()}
+            onSkip={() => finishRound(true)}
+          />
+        )
+      )}
 
       <a href="#/cases" className="case-top-button case-back" data-testid="case-open-back-link">
         <img src="/cdn/fa/icons/cases/arrow.svg" alt="" />
@@ -227,32 +285,35 @@ export default function CasePage({ db, slug }: { db: DB; slug: string }) {
         <img src="/cdn/fa/icons/general/soundOn.svg" alt="" style={{ opacity: sound ? 1 : 0.4 }} />
       </button>
 
-      <div className="relative w-full shrink-0" style={{ height: `${spacer}rem` }}>
+      <div className="case-roll-stage" style={{ height: `${spacer}rem` }}>
         {rouletteVisible && (
           <div
+            key={results[0].inv.uid}
             className="roulette-stack"
-            style={{ top: `${top}rem`, width: `${nativeW}rem`, gap: `${gap}rem`, transform: `translateX(-50%) scale(${visualScale})` }}
+            data-impact={(hasTopDrop && revealed && !quiet) || undefined}
+            style={{ top: `${top}rem`, width: `${nativeW}rem`, gap: `${rowGap}rem ${columnGap}rem`, transform: `translateX(-50%) scale(${scale})` }}
             aria-live="polite"
           >
             {results.map((r, i) => (
-              <div key={`${rolling}-${r.inv.uid}`} className="roulette-cell" style={{ width: `${cellW}rem`, height: `${cellH}rem` }} data-testid={`case-roulette-${i}`}>
+              <div key={r.inv.uid} className="roulette-cell" style={{ width: `${cellW}rem`, height: `${cellH}rem` }} data-testid={`case-roulette-${i}`}>
                 <div style={mobile ? { position: "absolute", left: "50%", top: 0, width: `${box.w / 10}rem`, transform: `translateX(-50%) scale(${mobileScale})`, transformOrigin: "top center" } : undefined}>
-                  <Roulette items={items} winner={r.item} spin={rolling} size={size} revealed={revealed} top={isTopDrop(r.item)} onDone={onRouletteDone} />
+                  <Roulette
+                    items={items} winner={r.item} startedAt={startedAt} size={size} revealed={revealed} top={r.top}
+                    onDone={i === Math.max(0, topIndex) ? () => finishRound() : undefined}
+                  />
                 </div>
-                <div className="opened-layer" style={{ height: `${(mobile ? (box.h * mobileScale) / 10 : box.h / 10) + (mobile ? sellArea : 0)}rem` }}>
-                  <div className="flex h-full w-full items-center justify-center">
-                    <OpenedCard item={r.item} count={activeCount} mobile={mobile} revealed={revealed} sold={sold.has(r.inv.uid)} selling={false} top={isTopDrop(r.item)} onSell={() => sell([r])} />
+                {revealed && (
+                  <div className="opened-layer" style={{ height: `${viewportH}rem` }}>
+                    <OpenedCard item={r.item} count={activeCount} mobile={mobile} quiet={quiet} sold={sold.has(r.inv.uid)} top={r.top} onSell={() => sell([r])} />
                   </div>
-                </div>
+                )}
               </div>
             ))}
           </div>
         )}
       </div>
 
-      {hasTopDrop && revealed && <div className="case-top-flash" aria-hidden="true" />}
-
-      {!canPay && phase !== "spinning" && (
+      {!canPay && !busy && (
         <div className="flex w-full justify-center px-[1rem]">
           <div className="case-low-balance" data-testid="case-open-insufficient-balance-banner">
             <div className="flex flex-col items-center gap-[1rem]">
@@ -297,25 +358,20 @@ export default function CasePage({ db, slug }: { db: DB; slug: string }) {
               <button type="button" className="case-speed" aria-label="Быстрое открытие" aria-pressed={fast} disabled={busy || !canPay} onClick={() => setFast((v) => !v)} data-testid="case-open-speed-toggle">
                 <img src="/cdn/fa/icons/general/bolt.svg" alt="" style={{ opacity: busy || !canPay ? 0.4 : 1 }} />
               </button>
-              <GreenButton className="case-open-button max-lg:flex-1" disabled={busy || !canPay} onClick={open} data-testid="case-open-button">
-                {busy ? (
-                  <>
-                    <span className="h-[1.6rem] w-[1.6rem] animate-spin rounded-full border-b-2 border-white" />
-                    <span>Открываем...</span>
-                  </>
-                ) : (
-                  <>
-                    <span className="whitespace-nowrap">Открыть за {total.toFixed(0)}</span>
-                    <img src="/cdn/fa/icons/general/coinGreen.svg" alt="" className="h-[2rem] w-[2rem] shrink-0" style={{ filter: canPay ? undefined : "grayscale(1)" }} />
-                  </>
-                )}
-              </GreenButton>
+              {busy ? (
+                <button type="button" className="case-open-button case-skip max-lg:flex-1" data-testid="case-open-skip-button" onClick={() => finishRound(true)}>Пропустить анимацию</button>
+              ) : (
+                <GreenButton className="case-open-button max-lg:flex-1" disabled={!canPay || !items.length} onClick={open} data-testid="case-open-button">
+                  <span className="whitespace-nowrap">Открыть за {fmt(total)}</span>
+                  <img src="/cdn/fa/icons/general/coinGreen.svg" alt="" className="h-[2rem] w-[2rem] shrink-0" style={{ filter: canPay ? undefined : "grayscale(1)" }} />
+                </GreenButton>
+              )}
             </div>
           </div>
 
           {phase === "opened" && results.length > 0 && (
             <button type="button" className="case-sell-all" onClick={() => sell(results)} disabled={!unsold.length} data-testid="case-open-sell-all-button">
-              <span className="whitespace-nowrap">{unsold.length ? `Продать все ${unsoldValue.toFixed(0)}` : "Продано"}</span>
+              <span className="whitespace-nowrap">{unsold.length ? `Продать все ${fmt(unsoldValue)}` : "Продано"}</span>
               {unsold.length > 0 && <Coin className="h-[2.4rem] w-[2.4rem]" />}
             </button>
           )}

@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import { useEffect, useRef, useState } from "react";
 
 const RUNTIME_URL = "/vendor/spline/runtime.js";
@@ -27,9 +28,15 @@ type SplineRuntime = { Application: new (canvas: HTMLCanvasElement, options: obj
 
 let runtime: Promise<SplineRuntime> | null = null;
 
-/** The Spline player is ~2 MB, so it stays out of the bundle and loads only when a scene is shown. */
-export function loadRuntime() {
-  runtime ??= (import(/* @vite-ignore */ RUNTIME_URL) as Promise<SplineRuntime>).catch((error) => {
+/**
+ * The runtime is a public ES module, not an application import. Native dynamic
+ * import keeps Vite from rewriting it into a source-module request.
+ */
+const importRuntime = (url: string) =>
+  (new Function("specifier", "return import(specifier)") as (specifier: string) => Promise<SplineRuntime>)(url);
+
+export async function loadRuntime() {
+  runtime ??= importRuntime(new URL(RUNTIME_URL, window.location.href).href).catch((error) => {
     runtime = null;
     throw error;
   });

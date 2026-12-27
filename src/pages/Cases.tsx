@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { Case, DB } from "../lib/data";
+import { fmt } from "../lib/data";
 
 const ARMORY_TITLE = "Caser Armory Cases";
 const ARMORY = "/cdn/fa/images/cases/armory/";
@@ -46,7 +47,7 @@ const CaseCard = memo(function CaseCard({ c }: { c: Case }) {
         </div>
         <div className="case-card-info">
           <span className="case-card-title">{c.title}</span>
-          <span className="case-card-price">{c.price}<Coin /></span>
+          <span className="case-card-price">{fmt(c.price)}<Coin /></span>
         </div>
       </div>
       {isNew && <div className="case-badges"><span className="case-badge" style={{ backgroundColor: "#3A95C8" }}>NEW</span></div>}
@@ -60,7 +61,7 @@ function ArmoryFrame({ c, entry, children, onEnter, onLeave }: { c: Case; entry:
       <img className="armory-bg" src={`${ARMORY}card-bg-${nn(entry.index)}.webp`} alt="" loading="lazy" />
       <div className="armory-name"><img src={`${ARMORY}case-${nn(entry.index)}.webp`} alt="" /><span>{c.title}</span></div>
       {children}
-      <div className="armory-price">{c.price}<Coin /></div>
+      <div className="armory-price">{fmt(c.price)}<Coin /></div>
       {entry.badge && <div className="armory-badge"><span>{entry.badge}</span></div>}
     </a>
   );

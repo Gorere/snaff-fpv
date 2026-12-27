@@ -1,4 +1,8 @@
 import { useSyncExternalStore } from "react";
+import { QUEST_BY_ID, applyQuestEvent, claimQuestState, emptyQuests, questComplete, syncQuests } from "./quests";
+import type { QuestEvent, QuestState } from "./quests";
+import { applyRtpRound, applyRtpResults, createInitialRtp, normalizeRtp } from "./rtp";
+import type { RtpState } from "./rtp";
 
 export type InvItem = { uid: string; itemId: string; ts: number; source: "case" | "upgrade" };
 
@@ -14,7 +18,12 @@ export type Pending = {
   cash: number;
   award: InvItem[];
   won: boolean;
+  /** Leftover from the previous stake-based RTP meter; kept so old in-flight saves still load. */
+  stake?: number;
+  payout?: number;
   best?: { itemId: string; price: number };
+  /** Событие для заданий: засчитывается вместе с результатом, а не в начале анимации. */
+  quest?: QuestEvent;
 };
 
 export type State = {
@@ -31,6 +40,8 @@ export type State = {
   weeklyClaim: number;
   mystery: boolean;
   pending: Pending | null;
+  quests: QuestState;
+  rtp: RtpState;
 };
 
 const KEY = "caser-sim-v1";
@@ -49,6 +60,8 @@ const initial: State = {
   weeklyClaim: 0,
   mystery: false,
   pending: null,
+  quests: emptyQuests,
+  rtp: createInitialRtp(),
 };
 
 function settle(s: State): State {
@@ -64,6 +77,8 @@ function settle(s: State): State {
     upgradesMade: s.upgradesMade + 1,
     upgradesWon: s.upgradesWon + Number(round.won),
     bestDrop: best && (!s.bestDrop || best.price > s.bestDrop.price) ? best : s.bestDrop,
+    quests: round.quest ? applyQuestEvent(s.quests, round.quest) : s.quests,
+    rtp: applyRtpRound(s.rtp, round.won),
   };
 }
 
@@ -72,6 +87,9 @@ function load(): State {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const saved: State = { ...initial, ...JSON.parse(raw) };
+      // Older saves have no quest period; a period may also have ended while the site was closed.
+      saved.quests = syncQuests({ ...emptyQuests, ...saved.quests });
+      saved.rtp = normalizeRtp(saved.rtp);
       if (!saved.pending) return saved;
       // The page was closed mid-animation: finish that round now.
       const settled = settle(saved);
@@ -109,6 +127,37 @@ export function settlePending() {
   if (state.pending) setState(settle(state));
 }
 
+/** Records case results in the shared RTP meter. */
+export function trackRtpResults(results: boolean[]) {
+  if (!results.length) return;
+  setState({ rtp: applyRtpResults(state.rtp, results) });
+}
+
+/** Засчитывает игровое событие в заданиях. */
+export function trackQuest(event: QuestEvent) {
+  const quests = applyQuestEvent(state.quests, event);
+  if (quests !== state.quests) setState({ quests });
+}
+
+/** Открывает выполненные задания заново, если начался новый 12-часовой период. */
+export function refreshQuests() {
+  const quests = syncQuests(state.quests);
+  if (quests !== state.quests) setState({ quests });
+}
+
+/** Забирает награду выполненного задания. Возвращает сумму награды (0, если задание ещё не выполнено). */
+export function claimQuest(id: string) {
+  refreshQuests();
+  const quest = QUEST_BY_ID.get(id);
+  if (!quest || !questComplete(state.quests, quest)) return 0;
+  setState((s) => ({
+    balance: s.balance + quest.reward,
+    earned: s.earned + quest.reward,
+    quests: claimQuestState(s.quests, quest),
+  }));
+  return quest.reward;
+}
+
 export function useStore<T>(sel: (s: State) => T): T {
   return useSyncExternalStore(
     (cb) => {
@@ -142,7 +191,14 @@ export function removeItems(uids: string[]) {
 }
 
 export function resetAll() {
-  setState({ ...initial, sound: state.sound });
+  setState({
+    ...initial,
+    // Preferences are kept; all gameplay progress, including RTP, is reset.
+    sound: state.sound,
+    turbo: state.turbo,
+    rtp: createInitialRtp(),
+    quests: emptyQuests,
+  });
 }
 
 // ---------------------------------------------------------------------------

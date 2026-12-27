@@ -1,11 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { Coin, GreenButton, ItemImage, Price, navigate } from "../components/chrome";
-import MysteryScene, { SmokeVideo, WinScene } from "../components/MysteryScene";
-import Wheel, { WheelControls, wheelSweep } from "../components/wheel";
+import { Coin, GreenButton, ItemImage, Price, navigate, preloadItemImage } from "../components/chrome";
+import { preloadLuckyDropAssets } from "../components/LuckyDrop";
+import MysteryScene, { SmokeVideo } from "../components/MysteryScene";
+import UpgradeWinReveal from "../components/UpgradeWinReveal";
+import type { WinRevealData } from "../components/UpgradeWinReveal";
+import Wheel, { WheelControls, wheelLandingAngle } from "../components/wheel";
 import type { DB, Item, Preset } from "../lib/data";
-import { MYSTERY_MAX, MYSTERY_MIN, PRESETS, fmtInt, parseName, presetTarget, rollMystery, targetLocked, upgradeChance } from "../lib/data";
-import { sfx } from "../lib/sound";
+import { MYSTERY_MAX, MYSTERY_MIN, PRESETS, fmt, fmtInt, itemArtScale, parseName, presetTarget, rollMystery, rollSuperDrop, targetLocked, upgradeChance } from "../lib/data";
+import { rightAltHeld } from "../lib/secret";
+import { preloadSounds, sfx } from "../lib/sound";
 import { getState, newInventoryItems, pushDrop, setState, settlePending, useStore } from "../lib/store";
 
 const ICONS = "/cdn/fa/icons/";
@@ -19,7 +23,7 @@ const TURBO_MS = 1500;
 const MYSTERY_REVEAL_MS = 5000;
 
 type Selection = { uid: string; item: Item };
-type Round = { chance: number; won: boolean };
+type Round = { id: number; chance: number; won: boolean; superDropShown: boolean; superDropWon: boolean };
 
 const cents = (value: number) => Math.round(value * 100) / 100;
 const parseFilter = (s: string) => Number(s.trim().replace(",", "."));
@@ -42,20 +46,19 @@ function UpgradeItem({ item, variant = "grid", pressed = false, locked = false, 
   onClick?: () => void;
 }) {
   const { weapon, skin, exterior, stattrak, souvenir } = parseName(item.name);
-  const scale = item.img.includes("pricempire.com") ? 0.9 : item.name.startsWith("\u2605") ? 1.0 : 1.1;
   const props = {
     className: "upgrade-item",
     "data-variant": variant,
     "data-bare": bare ? "" : undefined,
     "data-locked": locked ? "" : undefined,
-    style: { "--rarity": item.color, "--art-scale": scale } as CSSProperties,
+    style: { "--rarity": item.color, "--art-scale": itemArtScale(item) } as CSSProperties,
   };
   const portrait = (
     <>
       {backdrop && <span className="upgrade-item-backdrop">{backdrop}</span>}
       <ItemImage className="upgrade-item-image" src={item.img} loading={variant === "featured" ? "eager" : "lazy"} />
       <span className="upgrade-item-price">
-        <strong>{item.price.toFixed(2)}<Coin className="upgrade-item-coin" /></strong>
+        <strong>{fmt(item.price)}<Coin className="upgrade-item-coin" /></strong>
         {(exterior || stattrak || souvenir) && <small>{stattrak && <b>ST </b>}{souvenir && <b>SV </b>}{exterior}</small>}
       </span>
       <span className="upgrade-item-name">
@@ -117,6 +120,7 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
   const turbo = useStore((s) => s.turbo);
   const sound = useStore((s) => s.sound);
   const mystery = useStore((s) => s.mystery);
+  const rtp = useStore((s) => s.rtp.value);
 
   // Items carried over from a case arrive preselected, with a target already picked for them.
   const [boot] = useState(() => {
@@ -144,17 +148,34 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
   const [rotation, setRotation] = useState(180);
   const [duration, setDuration] = useState(0);
   const [round, setRound] = useState<Round | null>(null);
+  const [winReveal, setWinReveal] = useState<WinRevealData | null>(null);
   const [spinning, setSpinning] = useState(false);
+  const [revealingRoll, setRevealingRoll] = useState(false);
   const [mysteryWin, setMysteryWin] = useState<Item | null>(null);
   const [sceneKey, setSceneKey] = useState(0);
   const [sceneTick, setSceneTick] = useState(0);
   const [faq, setFaq] = useState(false);
   const timer = useRef<number | null>(null);
+  const spinSeq = useRef(0);
   const stopSound = useRef<() => void>(() => {});
+  const onRollSettled = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    preloadLuckyDropAssets();
+    preloadSounds([
+      "Upgrade_Wheel_Roll_Fast.m4a",
+      "Upgrade_Wheel_Roll_Slow.m4a",
+      "Upgrade_Win.m4a",
+      "Upgrade_Win_LowChance.m4a",
+      "LuckyDrop_Appear.m4a",
+      "LuckyDrop_Win.m4a",
+    ]);
+  }, []);
 
   // Leaving mid-animation must not lose the round: it is settled immediately.
   useEffect(() => () => {
     if (timer.current !== null) window.clearTimeout(timer.current);
+    onRollSettled.current = null;
     stopSound.current();
     settlePending();
   }, []);
@@ -164,6 +185,8 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
   }, [sound]);
 
   useEffect(() => (mystery && sound ? sfx.mysteryAmbience() : undefined), [mystery, sound]);
+
+  const busy = spinning || revealingRoll;
 
   const inventoryList = useMemo(() => inventory.flatMap((entry): Selection[] => {
     const item = db.items.get(entry.itemId);
@@ -187,11 +210,11 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
   const stake = cents(itemsSum + cash);
   const maxItems = cash > 0 ? MAX_ITEMS - 1 : MAX_ITEMS;
   const locked = !!target && targetLocked(stake, target.price);
-  const chance = target && stake > 0 && !locked ? upgradeChance(stake, target.price) : null;
+  const chance = target && stake > 0 && !locked ? upgradeChance(stake, target.price, rtp) : null;
   const mysteryLow = mystery && stake > 0 && stake < MYSTERY_MIN;
   const mysteryHigh = mystery && stake > MYSTERY_MAX;
-  const canSpin = !spinning && (mystery ? stake >= MYSTERY_MIN && stake <= MYSTERY_MAX : chance !== null);
-  const canAddCash = cashCap > 0 && !spinning;
+  const canSpin = !busy && (mystery ? stake >= MYSTERY_MIN && stake <= MYSTERY_MAX : chance !== null);
+  const canAddCash = cashCap > 0 && !busy;
   const result = round && !spinning ? round.won : null;
 
   const catalog = useMemo(() => {
@@ -209,8 +232,8 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
 
   function clearResult() {
     setRound(null);
+    setWinReveal(null);
     setDuration(0);
-    setRotation(180);
   }
 
   /** Filters the list to the preset's price window and selects the item closest to its chance. */
@@ -237,7 +260,7 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
   }
 
   function toggleItem(uid: string) {
-    if (spinning) return;
+    if (busy) return;
     const has = selected.includes(uid);
     if (!has && count >= maxItems) return;
     const next = has ? selectedItems.filter((entry) => entry.uid !== uid) : [...selectedItems, owned.get(uid)!];
@@ -254,7 +277,7 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
   }
 
   function changeCash(value: number) {
-    if (spinning || mystery) return;
+    if (busy || mystery) return;
     const next = Math.max(0, Math.min(cashCap, cents(value)));
     setBalStake(next);
     clearResult();
@@ -262,6 +285,7 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
   }
 
   function clearStake() {
+    if (busy) return;
     setSelected([]);
     setBalStake(0);
     clearResult();
@@ -273,7 +297,7 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
   }
 
   function chooseTarget(item: Item) {
-    if (spinning) return;
+    if (busy) return;
     clearResult();
     if (mystery) leaveMystery();
     if (target?.id === item.id) {
@@ -288,13 +312,14 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
   }
 
   function clearTarget() {
+    if (busy) return;
     setTarget(null);
     setAutoTarget(true);
     clearResult();
   }
 
   function choosePreset(label: Preset) {
-    if (spinning || !(stake > 0)) return;
+    if (busy || !(stake > 0)) return;
     if (mystery) leaveMystery();
     clearResult();
     setAutoTarget(true);
@@ -304,7 +329,7 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
   }
 
   function toggleMystery() {
-    if (spinning) return;
+    if (busy) return;
     clearResult();
     setMysteryWin(null);
     if (mystery) {
@@ -320,16 +345,25 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
     }
   }
 
-  function doUpgrade() {
+  function doUpgrade(event: React.MouseEvent) {
     if (!canSpin || timer.current !== null) return;
+    // Hidden: started with the right Alt held, a regular upgrade always hits the golden zone.
+    const secret = rightAltHeld(event);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const remove = selectedItems.map((entry) => entry.uid);
 
     if (mystery) {
-      const prize = rollMystery(db, stake);
+      const prize = rollMystery(db, stake, getState().rtp.value);
+      preloadItemImage(prize);
       const rare = prize.price >= stake * 2;
       // The outcome is saved now but reaches the inventory only when it is revealed.
-      setState({ pending: { remove, cash: 0, award: newInventoryItems([prize.id], "upgrade"), won: prize.price >= stake, best: { itemId: prize.id, price: prize.price } } });
+      const mysteryWon = prize.price >= stake;
+      setState({
+        pending: {
+          remove, cash: 0, award: newInventoryItems([prize.id], "upgrade"), won: mysteryWon, best: { itemId: prize.id, price: prize.price },
+          quest: { t: "upgrade", won: mysteryWon, chance: 0, items: remove.length, gold: false, mystery: true },
+        },
+      });
       setMysteryWin(null);
       setSpinning(true);
       setSceneTick((tick) => tick + 1);
@@ -349,29 +383,116 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
     }
 
     if (!target || chance === null) return;
-    const prize = target;
-    const won = Math.random() * 100 < chance;
-    setState({ pending: { remove, cash, award: won ? newInventoryItems([prize.id], "upgrade") : [], won, best: won ? { itemId: prize.id, price: prize.price } : undefined } });
+    const betTarget = target;
+    const won = secret || Math.random() * 100 < chance;
+    const superDrop = rollSuperDrop(db, betTarget, chance, won, secret);
+    const prize = superDrop.won && superDrop.item ? superDrop.item : betTarget;
+    if (superDrop.won) preloadItemImage(prize);
+    const roundId = spinSeq.current + 1;
+    spinSeq.current = roundId;
+
+    setState({
+      pending: {
+        remove,
+        cash,
+        award: won ? newInventoryItems([prize.id], "upgrade") : [],
+        won,
+        best: won ? { itemId: prize.id, price: prize.price } : undefined,
+        quest: { t: "upgrade", won, chance, items: remove.length, gold: superDrop.won, mystery: false },
+      },
+    });
+
     const time = reduced ? 250 : turbo ? TURBO_MS : SPIN_MS;
-    const sweep = wheelSweep(chance);
-    // The winning arc is centred on the bottom of the wheel (180°); a loss lands outside it.
-    const landing = won ? 180 + (Math.random() - 0.5) * sweep * 0.94 : ((Math.random() - 0.5) * (360 - sweep) * 0.94 + 360) % 360;
-    setRound({ chance, won });
+    const landing = wheelLandingAngle({
+      chance,
+      won,
+      superDropShown: superDrop.shown,
+      superDropWon: superDrop.won,
+    });
+
+    setWinReveal(null);
+    setRound({ id: roundId, chance, won, superDropShown: superDrop.shown, superDropWon: superDrop.won });
     setSpinning(true);
     setDuration(time);
-    setRotation((prev) => prev - (prev % 360) + (turbo ? 3 : 6) * 360 + landing);
+    setRotation((prev) => {
+      const cur = ((prev % 360) + 360) % 360;
+      const delta = ((landing - cur) % 360 + 360) % 360;
+      return prev + (turbo ? 3 : 6) * 360 + delta;
+    });
+
     stopSound.current = sfx.upgradeRoll(turbo);
+    if (superDrop.shown) sfx.luckyAppear();
+
     timer.current = window.setTimeout(() => {
       timer.current = null;
       stopSound.current();
-      settlePending();
       setSelected([]);
       setBalStake(0);
       setSpinning(false);
-      if (won) {
-        sfx.win();
+
+      if (!won) {
+        settlePending();
+        setAutoTarget(true);
+        sfx.lose();
+        return;
+      }
+
+      const lowChance = chance < 15;
+      if (!superDrop.won || !superDrop.item) {
+        settlePending();
+        setAutoTarget(true);
+        setWinReveal({
+          id: roundId,
+          kind: lowChance ? "reveal-max" : "reveal",
+          item: betTarget,
+          targetItem: betTarget,
+          rouletteItems: [],
+        });
+        if (lowChance) sfx.winLowChance();
+        else sfx.win();
+        pushDrop({ itemId: betTarget.id, nick: "Вы", source: "upgrade", mine: true });
+        return;
+      }
+
+      const rouletteList = superDrop.rouletteItems ?? [];
+      if (reduced || rouletteList.length === 0) {
+        settlePending();
+        setTarget(prize);
+        setAutoTarget(true);
+        setWinReveal({
+          id: roundId,
+          kind: "reveal-max",
+          item: prize,
+          targetItem: betTarget,
+          rouletteItems: [],
+        });
+        if (lowChance) sfx.winLowChance();
+        else sfx.win();
+        sfx.luckyWin();
         pushDrop({ itemId: prize.id, nick: "Вы", source: "upgrade", mine: true });
-      } else sfx.lose();
+        return;
+      }
+
+      // Golden zone hit: spin vertical roulette inside target card, then reveal upgraded skin.
+      setRevealingRoll(true);
+      onRollSettled.current = () => {
+        onRollSettled.current = null;
+        settlePending();
+        setRevealingRoll(false);
+        setTarget(prize);
+        setAutoTarget(true);
+        if (lowChance) sfx.winLowChance();
+        else sfx.win();
+        sfx.luckyWin();
+        pushDrop({ itemId: prize.id, nick: "Вы", source: "upgrade", mine: true });
+      };
+      setWinReveal({
+        id: roundId,
+        kind: "max-roll",
+        item: prize,
+        targetItem: betTarget,
+        rouletteItems: rouletteList,
+      });
     }, time + 50);
   }
 
@@ -383,16 +504,16 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
         <section className="upgrade-preview upgrade-own" data-testid="upgrade-user-items-card" aria-label="Предметы в ставке">
           <header className="upgrade-preview-heading">
             <span>{selectedTitle(count, cash > 0)}</span>
-            {(count > 0 || cash > 0) && <button type="button" disabled={spinning} onClick={clearStake}>Очистить</button>}
+            {(count > 0 || cash > 0) && <button type="button" disabled={busy} onClick={clearStake}>Очистить</button>}
           </header>
           <div className="upgrade-preview-body">
             {count === 1 && !cash ? (
-              <UpgradeItem item={selectedItems[0].item} variant="featured" onClick={() => toggleItem(selectedItems[0].uid)} disabled={spinning} />
+              <UpgradeItem item={selectedItems[0].item} variant="featured" onClick={() => toggleItem(selectedItems[0].uid)} disabled={busy} />
             ) : count > 0 || cash > 0 ? (
               <div className="upgrade-stake-stack">
                 <div className="upgrade-stake-grid">
-                  {selectedItems.map(({ uid, item }) => <UpgradeItem key={uid} item={item} variant="stack" onClick={() => toggleItem(uid)} disabled={spinning} />)}
-                  {cash > 0 && <button type="button" className="upgrade-cash-preview" aria-label="Убрать добавленный баланс" disabled={spinning} onClick={() => changeCash(0)}><span>Баланс</span><Price value={cash} /></button>}
+                  {selectedItems.map(({ uid, item }) => <UpgradeItem key={uid} item={item} variant="stack" onClick={() => toggleItem(uid)} disabled={busy} />)}
+                  {cash > 0 && <button type="button" className="upgrade-cash-preview" aria-label="Убрать добавленный баланс" disabled={busy} onClick={() => changeCash(0)}><span>Баланс</span><Price value={cash} /></button>}
                 </div>
                 <div className="upgrade-stake-total">Сумма ставки <Price value={stake} /></div>
               </div>
@@ -402,9 +523,19 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
 
         <div className="upgrade-center" data-testid="upgrade-center-block">
           <div className="upgrade-center-brand" aria-hidden="true"><img src={`${ICONS}header/logo_text_ru.webp`} alt="" /></div>
-          <Wheel chance={round ? round.chance : chance} rotation={rotation} duration={duration} result={result} mystery={mystery} mysteryWon={!!mysteryWin} />
+          <Wheel
+            chance={round ? round.chance : chance}
+            rotation={rotation}
+            duration={duration}
+            result={result}
+            mystery={mystery}
+            mysteryWon={!!mysteryWin}
+            luckyShown={!!round?.superDropShown}
+            luckyKey={round?.id ?? 0}
+            turbo={turbo}
+          />
         </div>
-        <WheelControls spinning={spinning} mystery={mystery} />
+        <WheelControls spinning={busy} mystery={mystery} />
 
         {mystery ? (
           <section className="upgrade-preview upgrade-target mystery-card" data-testid="upgrade-desired-card" aria-label="Mystery" data-revealing={spinning || undefined}>
@@ -427,12 +558,20 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
           <section className="upgrade-preview upgrade-target" data-testid="upgrade-desired-card" aria-label="Цель апгрейда">
             <header className="upgrade-preview-heading">
               <span>{target ? "Предмет для апгрейда" : "Выберите предмет для апгрейда"}</span>
-              {target && <button type="button" disabled={spinning} onClick={clearTarget}>Очистить</button>}
+              {target && <button type="button" disabled={busy} onClick={clearTarget}>Очистить</button>}
             </header>
             <div className="upgrade-preview-body">
               {target ? (
-                // A won target gets the original's backdrop: a fill and a flare in its rarity colour.
-                <UpgradeItem item={target} variant="featured" backdrop={result ? <><span className="upgrade-win-fill" /><WinScene color={target.color} /></> : undefined} />
+                <>
+                  <UpgradeItem item={target} variant="featured" />
+                  {winReveal && (
+                    <UpgradeWinReveal
+                      key={winReveal.id}
+                      reveal={winReveal}
+                      onSettled={() => onRollSettled.current?.()}
+                    />
+                  )}
+                </>
               ) : <span className="upgrade-panel-empty">Выберите предмет из списка ниже</span>}
             </div>
           </section>
@@ -447,7 +586,7 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
             </div>
             {balance > 0 ? (
               <button type="button" className="upgrade-balance-max" title="Добавить максимум" disabled={!canAddCash} onClick={() => changeCash(cashCap)}><span>Макс.</span><Price value={cashCap} /></button>
-            ) : <a className="upgrade-balance-max" href="#/clicker" aria-label="Заработать баланс"><span>Кликер</span><span>+10 ₽</span></a>}
+            ) : <a className="upgrade-balance-max" href="#/clicker" aria-label="Заработать баланс"><span>Кликер</span><span>+5 ₽</span></a>}
           </div>
         )}
 
@@ -461,10 +600,10 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
         </div>
 
         <div className="upgrade-presets" aria-label="Быстрый подбор предмета">
-          <button type="button" className="upgrade-mystery-toggle" aria-label="Mystery" aria-pressed={mystery} title="MYSTERY MODE" onClick={toggleMystery} disabled={spinning}>
+          <button type="button" className="upgrade-mystery-toggle" aria-label="Mystery" aria-pressed={mystery} title="MYSTERY MODE" onClick={toggleMystery} disabled={busy}>
             <img src={`${ICONS}upgrade/${mystery ? "mysteryModeActive.webp" : "mysteryMode.webp"}`} alt="" />
           </button>
-          {PRESET_LABELS.map((label) => <button key={label} type="button" aria-pressed={!mystery && preset === label} disabled={spinning || stake <= 0} onClick={() => choosePreset(label)}>{label}</button>)}
+          {PRESET_LABELS.map((label) => <button key={label} type="button" aria-pressed={!mystery && preset === label} disabled={busy || stake <= 0} onClick={() => choosePreset(label)}>{label}</button>)}
         </div>
       </div>
 
@@ -481,7 +620,7 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
           {inventoryList.length ? (
             <div className="upgrade-list-grid">
               {/* As on the original, items that cannot be used right now are covered with a lock. */}
-              {inventoryList.slice(invPage * PAGE_SIZE, (invPage + 1) * PAGE_SIZE).map(({ uid, item }) => <UpgradeItem key={uid} item={item} pressed={selected.includes(uid)} locked={spinning || (count >= maxItems && !selected.includes(uid))} onClick={() => toggleItem(uid)} />)}
+              {inventoryList.slice(invPage * PAGE_SIZE, (invPage + 1) * PAGE_SIZE).map(({ uid, item }) => <UpgradeItem key={uid} item={item} pressed={selected.includes(uid)} locked={busy || (count >= maxItems && !selected.includes(uid))} onClick={() => toggleItem(uid)} />)}
             </div>
           ) : (
             <div className="upgrade-list-empty">
@@ -490,7 +629,7 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
               <GreenButton onClick={() => navigate("/cases")} className="upgrade-empty-action"><img src={`${ICONS}general/caseGreenIcon.svg`} alt="" />Открыть кейс</GreenButton>
             </div>
           )}
-          <Pager page={invPage} pages={invPages} setPage={setInventoryPage} label="Мои предметы" disabled={spinning} />
+          <Pager page={invPage} pages={invPages} setPage={setInventoryPage} label="Мои предметы" disabled={busy} />
         </section>
 
         <section className="upgrade-list" data-mobile-visible={tab === "target"} data-testid="upgrade-desired-block" aria-labelledby="upgrade-catalog-heading">
@@ -512,7 +651,7 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
           </header>
           {catalog.length ? (
             <div className="upgrade-list-grid">
-              {catalog.slice(shopPage * PAGE_SIZE, (shopPage + 1) * PAGE_SIZE).map((item) => <UpgradeItem key={item.id} item={item} pressed={!mystery && target?.id === item.id} locked={spinning || targetLocked(stake, item.price)} onClick={() => chooseTarget(item)} />)}
+              {catalog.slice(shopPage * PAGE_SIZE, (shopPage + 1) * PAGE_SIZE).map((item) => <UpgradeItem key={item.id} item={item} pressed={!mystery && target?.id === item.id} locked={busy || targetLocked(stake, item.price)} onClick={() => chooseTarget(item)} />)}
             </div>
           ) : (
             <div className="upgrade-list-empty">
@@ -521,7 +660,7 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
               <button type="button" className="text-navactive underline" onClick={() => { setPriceFrom(""); setPriceTo(""); setQuery(""); setCatalogPage(0); }}>Сбросить фильтры</button>
             </div>
           )}
-          <Pager page={shopPage} pages={catalogPages} setPage={setCatalogPage} label="Предметы для апгрейда" disabled={spinning} />
+          <Pager page={shopPage} pages={catalogPages} setPage={setCatalogPage} label="Предметы для апгрейда" disabled={busy} />
         </section>
       </div>
 

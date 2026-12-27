@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { setState, useStore } from "../lib/store";
+import LuckyDrop from "./LuckyDrop";
 import { SmokeVideo } from "./MysteryScene";
 
 const ART = "/cdn/fa/images/game/";
@@ -9,6 +10,42 @@ const RADIUS = CENTER - 21;
 /** Width of the winning arc in degrees, as drawn by the original wheel. */
 export function wheelSweep(chance: number) {
   return (chance >= 100 ? 1 : (Math.max(0, chance) / 99) * 0.95) * 360;
+}
+
+/**
+ * Pointer landing angle in degrees (0° = top, 180° = bottom), matching caser.new:
+ * - Golden zone hit lands inside 180° ± 2.88°.
+ * - Normal win with golden zone shown lands on the left/right wing outside the golden wedge.
+ * - Loss with golden zone shown avoids both the winning arc and 180° ± 18°.
+ */
+export function wheelLandingAngle({
+  chance,
+  won,
+  superDropShown,
+  superDropWon,
+}: {
+  chance: number;
+  won: boolean;
+  superDropShown: boolean;
+  superDropWon: boolean;
+}) {
+  const sweep = wheelSweep(chance);
+  if (won && superDropShown && superDropWon) {
+    return (180 + (Math.random() * 2 - 1) * 2.88 + 360) % 360;
+  }
+  if (won && superDropShown) {
+    const halfWin = Math.max(8, sweep / 2 - 2);
+    const goldHalf = Math.min(15, halfWin * 0.55);
+    const wing = Math.max(1, halfWin - goldHalf);
+    const offset = goldHalf + Math.random() * wing;
+    return 180 + (Math.random() < 0.5 ? -offset : offset);
+  }
+  if (won) {
+    return 180 + (Math.random() - 0.5) * sweep * 0.92;
+  }
+  const excl = Math.min(176, superDropShown ? Math.max(sweep / 2 + 2.5, 18) : sweep / 2 + 2.5);
+  const span = Math.max(4, 360 - 2 * excl);
+  return (180 + excl + Math.random() * span) % 360;
 }
 
 function chanceLabel(chance: number) {
@@ -49,13 +86,26 @@ export function WheelControls({ spinning, mystery }: { spinning: boolean; myster
   );
 }
 
-export default function Wheel({ chance, rotation, duration, result, mystery, mysteryWon }: {
+export default function Wheel({
+  chance,
+  rotation,
+  duration,
+  result,
+  mystery,
+  mysteryWon,
+  luckyShown = false,
+  luckyKey = 0,
+  turbo = false,
+}: {
   chance: number | null;
   rotation: number;
   duration: number;
   result: boolean | null;
   mystery: boolean;
   mysteryWon: boolean;
+  luckyShown?: boolean;
+  luckyKey?: number;
+  turbo?: boolean;
 }) {
   const gradient = useId();
   const texture = useId();
@@ -66,6 +116,7 @@ export default function Wheel({ chance, rotation, duration, result, mystery, mys
   // Mystery fills the whole ring; otherwise the arc is centred on the bottom, where the pointer rests.
   const arc = mystery ? ring : { ...ring, pathLength: 360, strokeDasharray: `${sweep} ${360 - sweep}`, strokeDashoffset: sweep / 2 - 90 };
   const outcome = result ? "win" : "loss";
+  const showLucky = luckyShown && !mystery;
 
   return (
     <div
@@ -73,6 +124,7 @@ export default function Wheel({ chance, rotation, duration, result, mystery, mys
       data-testid="upgrade-spinner"
       data-mode={mystery ? "mystery" : undefined}
       data-result={mystery || result === null ? undefined : result ? "won" : "lost"}
+      data-lucky={showLucky ? "true" : undefined}
     >
       <div className="wheel-disc" aria-hidden="true" />
       <div className="wheel-core" aria-hidden="true">
@@ -125,6 +177,8 @@ export default function Wheel({ chance, rotation, duration, result, mystery, mys
       </svg>
       <img className="wheel-inner" src={`${ART}spinner-group-3.webp`} alt="" draggable={false} />
 
+      <LuckyDrop shown={showLucky} spinKey={luckyKey} exitMs={1200} exitEase="cubic-bezier(0.16, 1, 0.3, 1)" />
+
       {mystery ? (
         mysteryWon ? (
           <div className="wheel-readout wheel-mystery-result" data-testid="upgrade-spinner-mystery-result" aria-live="polite">
@@ -139,8 +193,21 @@ export default function Wheel({ chance, rotation, duration, result, mystery, mys
       ) : (
         <>
           {result === null && <img className="wheel-logo" src={`${ART}upgrade-logo.webp`} alt="" draggable={false} />}
-          <div className="wheel-ticks" aria-hidden="true"><span>100%</span><span>50%</span><span>50%</span><span>0%</span></div>
-          <div className="wheel-pointer" style={{ transform: `rotate(${rotation}deg)`, transitionDuration: `${duration}ms` }} aria-hidden="true">
+          <div className="wheel-ticks" aria-hidden="true">
+            <span>100%</span>
+            <span>50%</span>
+            <span>50%</span>
+            <span style={{ opacity: showLucky ? 0 : 1, transition: showLucky ? "none" : "opacity 0s linear 1200ms" }}>0%</span>
+          </div>
+          <div
+            className="wheel-pointer"
+            style={{
+              transform: `rotate(${rotation}deg)`,
+              transitionDuration: `${duration}ms`,
+              transitionTimingFunction: turbo ? "cubic-bezier(0.25, 0.1, 0.25, 1)" : "cubic-bezier(0.25, 0.1, 0.2, 1)",
+            }}
+            aria-hidden="true"
+          >
             <img src={`${ART}spinner-arrow.webp`} alt="" draggable={false} />
           </div>
           <div className="wheel-readout" data-testid="upgrade-spinner-chance-value" aria-live="polite">

@@ -1,11 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ButtonHTMLAttributes, ImgHTMLAttributes } from "react";
 import type { DB, Item } from "../lib/data";
-import { fmt, fmtInt, parseName, rollCase } from "../lib/data";
+import { fallbackArtUrl, fmt, fmtInt, itemArtUrl, parseName, rollCase } from "../lib/data";
+import { claimableCount } from "../lib/quests";
 import { pushDrop, useFeed, useStore } from "../lib/store";
 import type { Drop } from "../lib/store";
 import { cn } from "../utils/cn";
 import { hexA } from "./ui-helpers";
+import ProfileMenu from "./ProfileMenu";
+import RtpBadge from "./RtpBadge";
 
 export function navigate(path: string) {
   window.location.hash = path;
@@ -29,11 +32,19 @@ export function Price({ value, className, coin = "h-[1.4rem] w-[1.4rem]" }: { va
 
 const MISSING_ITEM = "/cdn/fa/images/items/emptyModalItem.webp";
 
-export function ItemImage({ alt = "", ...props }: ImgHTMLAttributes<HTMLImageElement>) {
-  return <img {...props} alt={alt} draggable={false} onError={(event) => {
-    const img = event.currentTarget;
-    if (img.getAttribute("src") !== MISSING_ITEM) img.src = MISSING_ITEM;
-  }} />;
+export function fallbackItemImage(img: HTMLImageElement) {
+  const src = img.getAttribute("src");
+  if (src && src !== MISSING_ITEM) img.src = fallbackArtUrl(src) ?? MISSING_ITEM;
+}
+
+export function preloadItemImage(item: Item) {
+  const img = new Image();
+  img.onerror = () => fallbackItemImage(img);
+  img.src = itemArtUrl(item.img);
+}
+
+export function ItemImage({ alt = "", src, ...props }: ImgHTMLAttributes<HTMLImageElement>) {
+  return <img {...props} src={src && itemArtUrl(src)} alt={alt} draggable={false} onError={(event) => fallbackItemImage(event.currentTarget)} />;
 }
 
 /* ------------------------------------------------------------------ */
@@ -121,6 +132,7 @@ const NAV = [
 
 export function Header({ route }: { route: string }) {
   const balance = useStore((s) => s.balance);
+  const questsReady = useStore((s) => claimableCount(s.quests));
   const [menu, setMenu] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const active = (p: string) =>
@@ -172,21 +184,24 @@ export function Header({ route }: { route: string }) {
           </nav>
 
           <div className="relative z-[1] flex items-center gap-[1rem] max-lg:gap-[0.6rem]">
+            <RtpBadge />
             <div className="flex h-[3rem] items-center gap-[0.5rem] border-y border-transparent bg-linear-to-l from-black/45 to-transparent pl-[2rem] pr-[0.4rem] max-lg:pl-[0.7rem]" style={{ borderImage: "linear-gradient(270deg, #44c987, transparent) 1" }} title="Виртуальный баланс">
               <Coin className="h-[2.4rem] w-[2.4rem] max-lg:h-[1.6rem] max-lg:w-[1.6rem]" />
               <span className="font-oswald text-[2rem] tabular-nums text-white max-lg:text-[1.6rem]" data-testid="wallet-balance">{fmt(balance)}</span>
               <a
-                href="#/clicker"
-                aria-label="Заработать баланс в кликере"
-                title="Кликер: +10 ₽ за клик"
-                className="custom-transition flex h-[2.8rem] w-[2.8rem] items-center justify-center hover:bg-[#44c987]/20"
+                href={questsReady > 0 ? "#/clicker?tab=quests" : "#/clicker"}
+                aria-label={questsReady > 0 ? `Заработать баланс: заданий к получению — ${questsReady}` : "Заработать баланс в кликере"}
+                title={questsReady > 0 ? `Заданий к получению: ${questsReady}` : "Кликер: +5 ₽ за клик, а ещё задания с наградами"}
+                className="custom-transition relative flex h-[2.8rem] w-[2.8rem] items-center justify-center hover:bg-[#44c987]/20"
+                data-testid="wallet-earn-link"
               >
                 <img src="/cdn/fa/icons/header/plusIcon.svg" alt="" className="pointer-events-none h-[2.4rem] w-[2.4rem] max-lg:h-[2rem] max-lg:w-[2rem]" />
+                {questsReady > 0 && (
+                  <span className="pointer-events-none absolute -right-[0.4rem] -top-[0.6rem] grid h-[1.7rem] min-w-[1.7rem] place-items-center rounded-full bg-[#FFAE39] px-[0.4rem] font-sofia text-[1.1rem] font-bold leading-none text-[#2a1500]" data-testid="wallet-quests-dot">{questsReady}</span>
+                )}
               </a>
             </div>
-            <a href="#/inventory" aria-label="Мой инвентарь" title="Мой инвентарь">
-              <img src="/cdn/fa/images/general/steamUserPlaceholder.webp" alt="" className="pointer-events-none size-[3.3rem] rounded-[0.2rem] object-cover max-lg:size-[2.8rem]" />
-            </a>
+            <ProfileMenu />
             <button ref={menuButton} type="button" aria-label={menu ? "Закрыть меню" : "Открыть меню"} aria-expanded={menu} aria-controls={menu ? "site-mobile-menu" : undefined} onClick={() => setMenu((v) => !v)} className="relative flex h-[3.2rem] w-[3.2rem] flex-col items-center justify-center gap-[0.3rem] lg:hidden">
               <span className={cn("block h-[0.2rem] w-[2.2rem] origin-center rounded-full bg-white transition-all duration-300", menu && "translate-y-[0.5rem] rotate-45")} />
               <span className={cn("block h-[0.2rem] w-[2.2rem] rounded-full bg-white transition-all duration-300", menu && "opacity-0")} />

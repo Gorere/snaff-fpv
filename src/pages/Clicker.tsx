@@ -1,23 +1,34 @@
 import { useRef, useState } from "react";
 import type { DB } from "../lib/data";
 import { fmt, fmtInt } from "../lib/data";
+import { applyQuestEvent, claimableCount } from "../lib/quests";
 import { setState, useStore } from "../lib/store";
 import { sfx } from "../lib/sound";
 import { Coin, GreenButton, Price } from "../components/chrome";
+import { cn } from "../utils/cn";
+import QuestsPanel from "./Quests";
 
-const PER_CLICK = 10;
+export const PER_CLICK = 5;
 
 type Float = { id: number; x: number; y: number };
+type Tab = "clicker" | "quests";
 
-export default function ClickerPage({ db, returnCase }: { db: DB; returnCase?: string }) {
+export default function ClickerPage({ db, returnCase, initialTab = "clicker" }: { db: DB; returnCase?: string; initialTab?: Tab }) {
   const balance = useStore((s) => s.balance);
   const clicks = useStore((s) => s.clicks);
   const earned = useStore((s) => s.earned);
+  const ready = useStore((s) => claimableCount(s.quests));
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [floats, setFloats] = useState<Float[]>([]);
   const [pressed, setPressed] = useState(false);
   const idRef = useRef(0);
   const click = (e: React.MouseEvent<HTMLButtonElement>) => {
-    setState((s) => ({ balance: s.balance + PER_CLICK, clicks: s.clicks + 1, earned: s.earned + PER_CLICK }));
+    setState((s) => ({
+      balance: s.balance + PER_CLICK,
+      clicks: s.clicks + 1,
+      earned: s.earned + PER_CLICK,
+      quests: applyQuestEvent(s.quests, { t: "click" }),
+    }));
     sfx.click();
     const rect = e.currentTarget.getBoundingClientRect();
     const id = ++idRef.current;
@@ -40,11 +51,34 @@ export default function ClickerPage({ db, returnCase }: { db: DB; returnCase?: s
           Заработать <span className="text-[#44C987]">баланс</span>
         </h1>
         <p className="mt-[1rem] text-[1.5rem] text-white/50">
-          Кликай по монете — каждый клик даёт ровно {PER_CLICK} ₽. Никаких улучшений, только руки.
+          Кликай по монете — каждый клик даёт ровно {PER_CLICK} ₽ — или выполняй задания за дополнительные награды.
         </p>
+        <div className="mx-auto mt-[2rem] flex w-fit gap-[0.2rem] rounded-[0.2rem] bg-black/35 p-[0.3rem]" role="tablist" aria-label="Способы заработка">
+          {([["clicker", "Кликер"], ["quests", "Задания"]] as const).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={tab === id}
+              data-testid={`earn-tab-${id}`}
+              onClick={() => setTab(id)}
+              className={cn(
+                "relative flex h-[4.2rem] min-w-[16rem] items-center justify-center gap-[0.8rem] rounded-[0.2rem] px-[2rem] font-oswald text-[1.6rem] uppercase transition-colors",
+                tab === id ? "bg-[#13432C] text-[#44C987] shadow-[inset_0_0_1.2rem_rgba(68,201,135,0.35)]" : "text-white/60 hover:bg-white/5 hover:text-white"
+              )}
+            >
+              {label}
+              {id === "quests" && ready > 0 && (
+                <span className="grid h-[2.2rem] min-w-[2.2rem] place-items-center rounded-full bg-[#44C987] px-[0.5rem] font-sofia text-[1.2rem] font-bold text-[#06221a]" data-testid="quests-ready-badge">{ready}</span>
+              )}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="mt-[3rem] grid items-center gap-[2rem] lg:grid-cols-[1fr_auto_1fr]">
+      {tab === "quests" && <QuestsPanel />}
+
+      <div className={cn("mt-[3rem] grid items-center gap-[2rem] lg:grid-cols-[1fr_auto_1fr]", tab !== "clicker" && "hidden")}>
         <div className="order-2 grid grid-cols-2 gap-[1rem] lg:order-1 lg:grid-cols-1">
           <Stat label="Баланс" value={<Price value={balance} className="text-[2.2rem] text-white" coin="h-[2rem] w-[2rem]" />} />
           <Stat label="Кликов" value={<span className="font-sofia text-[2.2rem] font-bold text-white">{fmtInt(clicks)}</span>} />
@@ -55,7 +89,7 @@ export default function ClickerPage({ db, returnCase }: { db: DB; returnCase?: s
         <div className="order-1 flex justify-center lg:order-2">
           <button
             type="button"
-            aria-label="Получить 10 ₽"
+            aria-label={`Получить ${PER_CLICK} ₽`}
             onClick={click}
             onContextMenu={(e) => e.preventDefault()}
             className="relative grid aspect-square w-[30rem] max-w-full touch-manipulation select-none place-items-center rounded-full"

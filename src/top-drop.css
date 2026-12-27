@@ -1,0 +1,315 @@
+/* All light and particle distances follow the size of the highlighted slot. */
+.drop-fx, .drop-intro {
+  --bright: color-mix(in srgb, var(--drop-color), white 68%);
+  --mist: color-mix(in srgb, var(--drop-color) 50%, transparent);
+  --soft: color-mix(in srgb, var(--drop-color) 25%, transparent);
+}
+
+.drop-fx, .drop-motes, .drop-frame, .drop-ring {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.drop-aura {
+  position: absolute;
+  z-index: -1;
+  inset: -80% -60%;
+  background: radial-gradient(ellipse closest-side, var(--drop-color), var(--mist) 38%, transparent 100%);
+}
+
+.drop-frame {
+  z-index: 3;
+  border-radius: 0.24em;
+  outline: max(1px, 0.12em) solid var(--bright);
+  outline-offset: -0.06em;
+  box-shadow: inset 0 0 0.45em var(--bright), inset 0 0 1.7em var(--mist),
+              0 0 0.42em var(--bright), 0 0 1.45em var(--drop-color), 0 0 4em var(--mist);
+}
+
+/* Only illuminate the halftone pattern outside the prize. */
+.drop-mesh {
+  position: absolute;
+  inset: -4.4em;
+  padding: 4.4em;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+.drop-mesh::before {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: radial-gradient(circle, color-mix(in srgb, var(--drop-color), white 28%) 0 0.07em, transparent 0.1em) center / 0.44em 0.44em;
+  mask: linear-gradient(to right, transparent, #000 4em calc(100% - 4em), transparent),
+        linear-gradient(to bottom, transparent, #000 4em calc(100% - 4em), transparent);
+  mask-composite: intersect;
+}
+
+.drop-motes { z-index: 4; }
+.drop-motes i {
+  position: absolute;
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 100%;
+  opacity: 0;
+  background: var(--drop-color);
+  box-shadow: 0 0 0.4em var(--mist);
+}
+.drop-motes i:nth-child(3n + 1) { background: var(--bright); }
+.drop-motes i:nth-child(5n + 2) { border-radius: 0; }
+
+/* The first second heats the lens; the second adds the inward streaks. */
+.drop-fx:is([data-phase="heat"], [data-phase="charge"]) .drop-frame {
+  animation: slot-heat var(--charge-time) ease-in both;
+}
+.drop-fx:is([data-phase="heat"], [data-phase="charge"]) .drop-aura {
+  animation: slot-warmup var(--charge-time) ease-in both;
+}
+.drop-embers i { animation: slot-embers var(--life) cubic-bezier(.2,.6,.4,1) var(--lag) infinite; }
+.drop-pull i, .drop-burst i:not(:nth-child(3n)) {
+  width: calc(var(--dot) * 3.5);
+  border-radius: 100%;
+  background: linear-gradient(90deg, transparent, var(--bright), white);
+  rotate: var(--angle);
+}
+.drop-pull i { animation: slot-inward 560ms cubic-bezier(.5,0,.8,.6) var(--lag) infinite; }
+
+@keyframes slot-heat {
+  0% { opacity: 0; }
+  42% { opacity: 0.48; }
+  71% { opacity: 0.82; }
+  82% { opacity: 0.68; }
+  100% { opacity: 1; box-shadow: 0 0 1em var(--bright), 0 0 3em var(--drop-color), inset 0 0 3em var(--drop-color); }
+}
+@keyframes slot-warmup {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 0.85; transform: scale(1.04); }
+}
+@keyframes slot-embers {
+  from { translate: 0 0; opacity: 0; }
+  22% { opacity: 0.95; }
+  to { translate: calc(var(--dx) * 0.34) var(--dy); opacity: 0; scale: 0.5; }
+}
+@keyframes slot-inward {
+  from { translate: var(--dx) var(--dy); opacity: 0; scale: 0.5; }
+  72% { opacity: 1; scale: 1.6 0.8; }
+  to { translate: 0 0; opacity: 0; }
+}
+
+/* On landing, hold the size of the lens briefly, then expand the actual card. */
+.opened-card[data-top][data-impact] { animation: prize-pop 900ms cubic-bezier(.2,.7,.3,1) var(--hit-pause) both; }
+.opened-card[data-top] .opened-plate {
+  box-shadow: inset 0 0 0 0.1rem var(--drop-color), 0 0 2.4rem color-mix(in srgb, var(--drop-color) 55%, transparent);
+}
+.drop-fx[data-phase="impact"] { --calm-start: calc(var(--hit-pause) + 1.5s); }
+.drop-fx[data-phase="calm"] { --calm-start: 0ms; }
+.drop-fx[data-phase="impact"] .drop-aura { animation: prize-bloom 1.1s cubic-bezier(.2,.7,.3,1) var(--hit-pause) both; }
+.drop-fx[data-phase="impact"] .drop-frame {
+  animation: prize-ignite 1s cubic-bezier(.2,.7,.3,1) var(--hit-pause) both,
+             prize-glow 2.4s ease-in-out var(--calm-start) infinite;
+}
+.drop-fx[data-phase="calm"] .drop-frame { animation: prize-glow 2.4s ease-in-out infinite; }
+.drop-fx:is([data-phase="impact"], [data-phase="calm"]) .drop-mesh::before {
+  animation: prize-wave 1.8s cubic-bezier(.4,0,.6,1) var(--calm-start) infinite;
+}
+.drop-flare {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 50%;
+  width: 220%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: radial-gradient(closest-side, white, var(--bright) 19%, var(--mist) 52%, transparent 100%);
+  mix-blend-mode: screen;
+  animation: prize-flare 900ms ease-out var(--hit-pause) both;
+}
+.drop-ring {
+  z-index: 3;
+  border: 0.12em solid var(--bright);
+  box-shadow: 0 0 0.65em var(--drop-color), inset 0 0 1em var(--mist);
+  animation: prize-ring 800ms ease-out var(--hit-pause) both;
+}
+.drop-ring-after {
+  border-color: var(--drop-color);
+  animation-duration: 1s;
+  animation-delay: calc(var(--hit-pause) + 90ms);
+}
+.drop-burst i { animation: prize-spark 1s cubic-bezier(.08,.8,.25,1) calc(var(--hit-pause) + var(--lag)) both; }
+.drop-drift i { animation: prize-drift var(--life) ease-out calc(var(--calm-start) + var(--lag)) infinite; }
+
+.opened-top-badge {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 5;
+  translate: -50% -50%;
+  padding: 0.36em 0.72em;
+  color: #1a1207;
+  font: 500 1.4em/1 var(--font-sofia);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  background: var(--drop-color);
+  box-shadow: 0 0 1em var(--mist);
+}
+.drop-fx[data-phase="impact"] .opened-top-badge {
+  animation: prize-stamp 500ms cubic-bezier(.3,1.4,.5,1) calc(var(--hit-pause) + 260ms) both;
+}
+
+@keyframes prize-pop {
+  from { transform: scale(var(--slot-ratio)); }
+  29% { transform: scale(1.105); }
+  56% { transform: scale(0.975); }
+  78% { transform: scale(1.012); }
+  to { transform: scale(1); }
+}
+@keyframes prize-bloom {
+  0% { opacity: 0.6; transform: scale(.7); }
+  23% { opacity: 1; transform: scale(1.34); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes prize-ignite {
+  0% { opacity: 0.65; }
+  18% { opacity: 1; box-shadow: 0 0 0.6em white, 0 0 4em var(--drop-color), inset 0 0 3em var(--bright); }
+  45% { opacity: 0.8; }
+  to { opacity: 1; }
+}
+@keyframes prize-flare {
+  0%, 100% { opacity: 0; }
+  9% { opacity: .95; }
+  40% { opacity: .28; }
+}
+@keyframes prize-ring {
+  from { opacity: 0; transform: scale(1); }
+  15% { opacity: .9; }
+  to { opacity: 0; transform: scale(1.69,1.78); }
+}
+@keyframes prize-spark {
+  from { opacity: 0; scale: .6; translate: 0 0; }
+  7% { opacity: 1; scale: 1.3; }
+  55% { opacity: .94; }
+  to { opacity: 0; scale: .36; translate: var(--dx) var(--dy); }
+}
+@keyframes prize-stamp {
+  from { opacity: 0; transform: translateY(-55%) scale(1.55); }
+  62% { opacity: 1; transform: scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes prize-glow { 50% { opacity: .72; } }
+@keyframes prize-wave {
+  from { opacity: .8; transform: scale(1); }
+  55% { opacity: .95; }
+  to { opacity: 0; transform: scale(.72); }
+}
+@keyframes prize-drift {
+  from { translate: 0 0; opacity: 0; }
+  23% { opacity: .95; }
+  to { translate: var(--dx) var(--dy); scale: .6; opacity: 0; }
+}
+
+/* Short close-up for special cases. The regular roll resumes underneath. */
+.drop-intro {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  overflow: hidden;
+  color: white;
+  background: #0d1017;
+  border: 0;
+}
+.drop-intro[open] { animation: case-cut var(--intro-time) ease both; }
+/* The original cinematics are 7.1 s long; do not fade the dialog after the
+   shorter fallback's 3 s timer. They close only when the video ends or is skipped. */
+.drop-intro[data-video="original"][open] { animation: none; }
+.drop-intro::backdrop { background: transparent; }
+.drop-intro video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(6px) saturate(.5);
+  opacity: .33;
+  animation: case-dolly var(--intro-time) ease-out both;
+}
+.drop-intro video.drop-intro-cinematic {
+  z-index: 1;
+  filter: none;
+  opacity: 1;
+  animation: none;
+  object-fit: cover;
+  background: #090b10;
+}
+.drop-intro .drop-intro-controls { z-index: 5; }
+.drop-intro-shot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(76vw, 100vh, 100rem);
+  translate: -50% -50%;
+  perspective: 130rem;
+  font-size: min(4vw, 5vh);
+}
+.drop-intro-light {
+  position: absolute;
+  inset: -65% -45%;
+  background: radial-gradient(ellipse closest-side, var(--drop-color), var(--soft) 60%, transparent),
+              repeating-conic-gradient(from -45deg, transparent 0 12deg, var(--soft) 13deg, transparent 17deg 24deg);
+  mask-image: radial-gradient(ellipse closest-side, black 15%, transparent 100%);
+  animation: case-radiate var(--intro-time) ease-out both;
+}
+.drop-intro-shot img {
+  width: 100%;
+  filter: drop-shadow(0 2rem 4rem #0008);
+  animation: case-focus var(--intro-time) cubic-bezier(.25,.6,.32,1) both;
+}
+.drop-intro-flare {
+  position: absolute;
+  inset: -80% -50%;
+  background: radial-gradient(ellipse closest-side, #fff, var(--bright) 15%, transparent 95%);
+  mix-blend-mode: screen;
+  animation: case-split var(--intro-time) ease-out both;
+}
+.drop-intro-controls {
+  position: absolute;
+  bottom: max(3rem, env(safe-area-inset-bottom));
+  right: 3rem;
+  display: flex;
+  gap: 1rem;
+}
+.drop-intro-controls button {
+  display: grid;
+  place-items: center;
+  background: #0008;
+  height: 4.4rem;
+  padding: 0 1.5rem;
+  font: 400 1.6rem var(--font-oswald);
+  text-transform: uppercase;
+}
+.drop-intro-controls img { width: 2rem; }
+.drop-intro-controls [aria-pressed="false"] img { opacity: .4; }
+@keyframes case-cut { 0%, 100% { opacity: 0; } 8%, 92% { opacity: 1; } }
+@keyframes case-dolly { from { transform: scale(1.04); } to { transform: scale(1.5); } }
+@keyframes case-radiate { from { transform: scale(.6); } to { transform: rotate(32deg) scale(1.4); } }
+@keyframes case-focus {
+  0% { transform: translateZ(36rem) translateY(30%) rotateY(-28deg) rotateZ(-8deg); }
+  30% { transform: translateZ(0) rotateY(8deg) rotateZ(2deg); }
+  75% { transform: translateZ(18rem) rotateY(-9deg) rotateZ(-3deg); opacity: 1; }
+  100% { transform: translateZ(65rem) translateY(-18%); opacity: 0; }
+}
+@keyframes case-split {
+  0%, 55% { scale: 0 .01; opacity: 0; }
+  72% { scale: 1 .045; opacity: .95; }
+  83% { scale: 1.6 1; opacity: .8; }
+  100% { scale: 2; opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drop-fx *, .drop-fx ::before, .opened-card[data-top][data-impact], .drop-intro, .drop-intro * { animation: none !important; }
+  .drop-motes, .drop-ring, .drop-flare { display: none; }
+}
