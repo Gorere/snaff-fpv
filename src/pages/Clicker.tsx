@@ -155,70 +155,62 @@ export default function ClickerPage({ db, returnCase, initialTab = "clicker" }: 
               className="pointer-events-none relative w-[80%] transition-transform duration-100 ease-out"
               style={{ transform: pressed ? "scale(.9)" : "scale(1)", filter: pressed ? "brightness(1.2)" : "none" }}
             >
-              <svg viewBox="0 0 200 200" className="aspect-square w-full drop-shadow-[0_1.5rem_3rem_rgba(68,201,135,.45)]" aria-hidden="true">
+              <svg viewBox="0 0 24 24" className="aspect-square w-full drop-shadow-[0_1.5rem_3rem_rgba(68,201,135,.45)]" aria-hidden="true">
                 <defs>
-                  <radialGradient id="coinFace" cx="38%" cy="28%" r="82%">
-                    <stop offset="0" stopColor="#aef9cb" />
-                    <stop offset=".32" stopColor="#52cc8e" />
-                    <stop offset=".68" stopColor="#2b8a56" />
-                    <stop offset="1" stopColor="#123d27" />
+                  {/* polished metal face — light top-left → emerald → deep edge */}
+                  <radialGradient id="coinFace" cx="36%" cy="26%" r="88%">
+                    <stop offset="0" stopColor="#f4fff8" />
+                    <stop offset=".22" stopColor="#c7f5dc" />
+                    <stop offset=".5" stopColor="#5fce92" />
+                    <stop offset=".78" stopColor="#2a8a55" />
+                    <stop offset="1" stopColor="#103a25" />
                   </radialGradient>
+                  {/* raised rim — bright bevel */}
                   <linearGradient id="coinRim" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor="#d8ffe9" />
-                    <stop offset=".22" stopColor="#7ad6a0" />
-                    <stop offset=".5" stopColor="#3c9d65" />
-                    <stop offset=".78" stopColor="#1d6440" />
-                    <stop offset="1" stopColor="#0d3522" />
+                    <stop offset="0" stopColor="#ffffff" />
+                    <stop offset=".3" stopColor="#bff5d6" />
+                    <stop offset=".6" stopColor="#4cb878" />
+                    <stop offset="1" stopColor="#155a36" />
                   </linearGradient>
-                  <linearGradient id="coinGold" x1="0" y1="0" x2="0" y2="1">
+                  {/* inner bezel ring — gold */}
+                  <linearGradient id="coinBezel" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0" stopColor="#ffe9a8" />
                     <stop offset=".5" stopColor="#d4a83a" />
                     <stop offset="1" stopColor="#8a6418" />
                   </linearGradient>
-                  <radialGradient id="coinVig" cx="50%" cy="42%" r="62%">
-                    <stop offset=".5" stopColor="#06281a00" />
-                    <stop offset="1" stopColor="#06281a" />
-                  </radialGradient>
-                  <radialGradient id="coinSpec" cx="34%" cy="24%" r="36%">
-                    <stop offset="0" stopColor="#ffffff" stopOpacity=".55" />
+                  {/* specular highlight */}
+                  <radialGradient id="coinSpec" cx="32%" cy="20%" r="34%">
+                    <stop offset="0" stopColor="#ffffff" stopOpacity=".7" />
                     <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+                  </radialGradient>
+                  {/* depth vignette */}
+                  <radialGradient id="coinVig" cx="50%" cy="44%" r="64%">
+                    <stop offset=".55" stopColor="#06281a00" />
+                    <stop offset="1" stopColor="#06281a" stopOpacity=".75" />
                   </radialGradient>
                 </defs>
 
-                {/* beveled metal rim */}
-                <circle cx="100" cy="100" r="95" fill="url(#coinRim)" />
-                <circle cx="100" cy="100" r="95" fill="none" stroke="#eafff2" strokeWidth="0.8" opacity=".3" />
+                {/* outer hex outline glow */}
+                <path d="M11.505 1.29a1 1 0 0 1 .999 0l8.527 4.924a1 1 0 0 1 .5.866v9.845a1 1 0 0 1-.5.866l-8.527 4.923a1 1 0 0 1-1 0l-8.526-4.923a1 1 0 0 1-.5-.866V7.08a1 1 0 0 1 .5-.866z" fill="none" stroke="#6ef0ad" strokeWidth=".5" opacity=".25" />
 
-                {/* reeded edge ticks (real coin edge) */}
-                {Array.from({ length: 88 }).map((_, i) => {
-                  const a = (i / 88) * Math.PI * 2;
-                  const r1 = 87, r2 = 93.5;
-                  return <line key={i} x1={100 + Math.cos(a) * r1} y1={100 + Math.sin(a) * r1} x2={100 + Math.cos(a) * r2} y2={100 + Math.sin(a) * r2} stroke="#d8ffe9" strokeWidth="0.85" opacity=".28" />;
-                })}
+                {/* dark engraving backing — the ₽ cut-out reveals this as a recessed glyph */}
+                <path d="M11.505 1.29a1 1 0 0 1 .999 0l8.527 4.924a1 1 0 0 1 .5.866v9.845a1 1 0 0 1-.5.866l-8.527 4.923a1 1 0 0 1-1 0l-8.526-4.923a1 1 0 0 1-.5-.866V7.08a1 1 0 0 1 .5-.866z" fill="#0a2418" />
 
-                {/* gold inner rim */}
-                <circle cx="100" cy="100" r="86.5" fill="none" stroke="url(#coinGold)" strokeWidth="1.4" opacity=".8" />
+                {/* polished metal coin with ₽ cut-out (evenodd reveals dark backing) */}
+                <path fillRule="evenodd" clipRule="evenodd" fill="url(#coinFace)" d="M11.505 1.29a1 1 0 0 1 .999 0l8.527 4.924a1 1 0 0 1 .5.866v9.845a1 1 0 0 1-.5.866l-8.527 4.923a1 1 0 0 1-1 0l-8.526-4.923a1 1 0 0 1-.5-.866V7.08a1 1 0 0 1 .5-.866zm-5.8 4.341a.3.3 0 0 0 .028.17c.348.625.8 1.201 1.23 1.771.45.595.441.871 1.21 1.06q-.286.251-.532.538c-.244-.33-.785-.59-1.174-.723-.77-.264-1.67-.876-2.494-.853.09.233.197.44.394.6.79.65 1.56 1.304 2.361 1.94.434.345.888.377 1.323.624.343.196 1.058 1.152 1.205 1.527.18.474.137 1.04.245 1.526.101.456.085 1.055.193 1.49.474 1.897 1.918 3.59 3.61 4.53.63.351 1.18-.846.675-1.25-.944-.76-1.743-1.374-2.273-2.497-.395-.92-.458-1.717-.627-2.693-.064-.367-.072-.741-.198-1.098-.184-.52-.579-.946-.83-1.428.226-.344.356-.288.748-.186 1.352.351 2.728-.146 4.087-.179 1.335-.02 2.478.681 3.587 1.329.497.29.891.613 1.361.08l.013-.017a.84.84 0 0 0 .189-.341c-.163-.569-.697-.795-1.142-1.11-.427-.3-.861-.589-1.319-.84-.564-.35-1.12-.459-1.777-.488-.427-.019-.836-.066-1.275-.056-1.237.03-2.503.166-3.737.056a2.6 2.6 0 0 1-.856-.255c-.529-.283-.745-.913-1.153-1.314-.35-.344-.855-.658-1.268-.942-.454-.312-.942-.693-1.436-.927-.126-.06-.233-.054-.367-.044" />
 
-                {/* emerald face + vignette for depth */}
-                <circle cx="100" cy="100" r="85" fill="url(#coinFace)" />
-                <circle cx="100" cy="100" r="85" fill="url(#coinVig)" opacity=".6" />
+                {/* vignette for depth */}
+                <path fillRule="evenodd" clipRule="evenodd" fill="url(#coinVig)" d="M11.505 1.29a1 1 0 0 1 .999 0l8.527 4.924a1 1 0 0 1 .5.866v9.845a1 1 0 0 1-.5.866l-8.527 4.923a1 1 0 0 1-1 0l-8.526-4.923a1 1 0 0 1-.5-.866V7.08a1 1 0 0 1 .5-.866zm-5.8 4.341a.3.3 0 0 0 .028.17c.348.625.8 1.201 1.23 1.771.45.595.441.871 1.21 1.06q-.286.251-.532.538c-.244-.33-.785-.59-1.174-.723-.77-.264-1.67-.876-2.494-.853.09.233.197.44.394.6.79.65 1.56 1.304 2.361 1.94.434.345.888.377 1.323.624.343.196 1.058 1.152 1.205 1.527.18.474.137 1.04.245 1.526.101.456.085 1.055.193 1.49.474 1.897 1.918 3.59 3.61 4.53.63.351 1.18-.846.675-1.25-.944-.76-1.743-1.374-2.273-2.497-.395-.92-.458-1.717-.627-2.693-.064-.367-.072-.741-.198-1.098-.184-.52-.579-.946-.83-1.428.226-.344.356-.288.748-.186 1.352.351 2.728-.146 4.087-.179 1.335-.02 2.478.681 3.587 1.329.497.29.891.613 1.361.08l.013-.017a.84.84 0 0 0 .189-.341c-.163-.569-.697-.795-1.142-1.11-.427-.3-.861-.589-1.319-.84-.564-.35-1.12-.459-1.777-.488-.427-.019-.836-.066-1.275-.056-1.237.03-2.503.166-3.737.056a2.6 2.6 0 0 1-.856-.255c-.529-.283-.745-.913-1.153-1.314-.35-.344-.855-.658-1.268-.942-.454-.312-.942-.693-1.436-.927-.126-.06-.233-.054-.367-.044" opacity=".55" />
 
-                {/* guilloché engraved rings */}
-                {[80, 73, 66, 59].map((r) => (
-                  <circle key={r} cx="100" cy="100" r={r} fill="none" stroke="#d8ffe9" strokeWidth="0.6" opacity=".06" />
-                ))}
+                {/* raised bright rim bevel */}
+                <path d="M11.505 1.29a1 1 0 0 1 .999 0l8.527 4.924a1 1 0 0 1 .5.866v9.845a1 1 0 0 1-.5.866l-8.527 4.923a1 1 0 0 1-1 0l-8.526-4.923a1 1 0 0 1-.5-.866V7.08a1 1 0 0 1 .5-.866z" fill="none" stroke="url(#coinRim)" strokeWidth=".5" />
+                <path d="M11.505 1.29a1 1 0 0 1 .999 0l8.527 4.924a1 1 0 0 1 .5.866v9.845a1 1 0 0 1-.5.866l-8.527 4.923a1 1 0 0 1-1 0l-8.526-4.923a1 1 0 0 1-.5-.866V7.08a1 1 0 0 1 .5-.866z" fill="none" stroke="#ffffff" strokeWidth=".18" opacity=".55" />
 
-                {/* inner gold bezel framing the symbol */}
-                <circle cx="100" cy="100" r="54" fill="none" stroke="url(#coinGold)" strokeWidth="1" opacity=".4" />
-                <circle cx="100" cy="100" r="54" fill="none" stroke="#06281a" strokeWidth="0.6" opacity=".45" />
+                {/* gold inner bezel */}
+                <path d="M11.505 2.4a1 1 0 0 1 .999 0l7.57 4.37a1 1 0 0 1 .5.866v8.728a1 1 0 0 1-.5.866l-7.57 4.37a1 1 0 0 1-1 0l-7.569-4.37a1 1 0 0 1-.5-.866V7.636a1 1 0 0 1 .5-.866z" fill="none" stroke="url(#coinBezel)" strokeWidth=".16" opacity=".55" />
 
-                {/* embossed ₽ — dark shadow, light bevel, main face */}
-                <text x="101.6" y="131.5" textAnchor="middle" fontSize="82" fontWeight="900" fill="#06281a" opacity=".55" fontFamily="Oswald, sans-serif">₽</text>
-                <text x="99.4" y="129.2" textAnchor="middle" fontSize="82" fontWeight="900" fill="#d8ffe9" opacity=".4" fontFamily="Oswald, sans-serif">₽</text>
-                <text x="100" y="130" textAnchor="middle" fontSize="82" fontWeight="900" fill="#f2fff7" fontFamily="Oswald, sans-serif" style={{ filter: "drop-shadow(0 1px 1px rgba(6,40,26,.5))" }}>₽</text>
-
-                {/* specular highlight */}
-                <ellipse cx="72" cy="62" rx="42" ry="27" fill="url(#coinSpec)" />
+                {/* specular highlight on the face */}
+                <ellipse cx="9" cy="7" rx="5" ry="3.4" fill="url(#coinSpec)" />
               </svg>
             </div>
           </button>
