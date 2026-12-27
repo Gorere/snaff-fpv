@@ -61,8 +61,8 @@ export function fallbackArtUrl(src: string) {
 }
 
 export function itemArtScale(item: Item) {
-  if (itemArtUrl(item.img).includes("pricempire.")) return 0.82;
-  return item.name.trimStart().startsWith("\u2605") ? 0.9 : 1;
+  if (itemArtUrl(item.img).includes("pricempire.")) return 0.9;
+  return item.name.trimStart().startsWith("\u2605") ? 1.0 : 1.1;
 }
 
 let dbPromise: Promise<DB> | null = null;
