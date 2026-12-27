@@ -8,18 +8,23 @@ export const CHARGE_MS = 2000;
 export const IMPACT_PAUSE_MS = 90;
 export const INTRO_MS = 3000;
 
+// Cases that ship a real cinematic video file under /rare-videos/.
 export const CINEMATIC_VIDEOS = new Set([
   "doppler", "royal", "emerald", "case-hardened", "black-pearl", "ruby", "sapphire",
-  "tiger-tooth", "luxury-gloves", "fade", "the-st-marc-collection", "the-cobblestone-collection",
-  "the-norse-collection", "the-gods-and-monsters-collection", "oasis", "sunset-club", "premium-cache", "golden-hour",
+  "luxury-gloves", "fade", "oasis", "sunset-club", "premium-cache", "golden-hour",
 ]);
 
 export const cinematicVideo = (slug: string, mobile = false) =>
   CINEMATIC_VIDEOS.has(slug) ? `/rare-videos/${slug}-${mobile ? "mobile" : "desktop"}.mp4` : undefined;
 
-// New Year cases use the same animated fallback with their local artwork.
+// Cases whose top drop plays the full-screen intro. Those in CINEMATIC_VIDEOS
+// use their shipped video; the rest (collections whose video isn't bundled, and
+// the New Year cases) fall back to the local animated intro so the cinematic
+// never 404s and skips silently.
 export const INTRO_CASES = new Set([
   ...CINEMATIC_VIDEOS,
+  "tiger-tooth", "the-st-marc-collection", "the-cobblestone-collection",
+  "the-norse-collection", "the-gods-and-monsters-collection",
   "xmas", "frozen", "gingy", "santa", "grinch", "gift", "christmas-lights", "snowflake", "caviar", "champagne",
 ]);
 
