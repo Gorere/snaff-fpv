@@ -41,13 +41,13 @@ const ParticleCanvas = forwardRef<ParticleHandle, { className?: string; ambient?
         if (REDUCED) return;
         for (let i = 0; i < count; i++) {
           const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.6;
-          const sp = 2 + Math.random() * 6;
+          const sp = 1.4 + Math.random() * 4;            // gentler spread so they linger & fall
           const isCoin = coins && Math.random() < 0.22;
           parts.current.push({
             x, y,
             vx: Math.cos(ang) * sp,
-            vy: Math.sin(ang) * sp - 2,
-            life: 0, max: 0.6 + Math.random() * 0.5,
+            vy: Math.sin(ang) * sp - 1.4,                // softer upward kick
+            life: 0, max: 1.0 + Math.random() * 0.9,     // longer life → fall & fade slowly
             size: isCoin ? 3 + Math.random() * 3 : 1.5 + Math.random() * 3,
             color: isCoin ? "#ffd36b" : SPARK_COLORS[(Math.random() * SPARK_COLORS.length) | 0],
             rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.4,
@@ -55,7 +55,7 @@ const ParticleCanvas = forwardRef<ParticleHandle, { className?: string; ambient?
           });
         }
         // central glow pop
-        parts.current.push({ x, y, vx: 0, vy: 0, life: 0, max: 0.4, size: 30, color: "#44c987", rot: 0, vr: 0, kind: "glow" });
+        parts.current.push({ x, y, vx: 0, vy: 0, life: 0, max: 0.5, size: 30, color: "#44c987", rot: 0, vr: 0, kind: "glow" });
         if (parts.current.length > 400) parts.current.splice(0, parts.current.length - 400);
       },
       ripple: (x, y) => {
@@ -140,11 +140,13 @@ const ParticleCanvas = forwardRef<ParticleHandle, { className?: string; ambient?
           if (p.life >= p.max) { parts.current.splice(i, 1); continue; }
           const u = p.life / p.max;
           if (p.kind !== "glow") {
-            p.vy += 9 * dt;            // gravity
-            p.vx *= 0.98; p.vy *= 0.99; // friction
+            p.vy += 12 * dt;             // gravity — pull them down to fall
+            p.vx *= 0.96; p.vy *= 0.985; // friction so they settle instead of flying off
             p.x += p.vx; p.y += p.vy; p.rot += p.vr;
           }
-          const alpha = 1 - u;
+          // hold full brightness for the first half, then fade out smoothly
+          const fade = u < 0.5 ? 1 : 1 - Math.pow((u - 0.5) / 0.5, 2);
+          const alpha = Math.max(0, fade);
           const px = p.x * d, py = p.y * d, s = p.size * d;
 
           if (p.kind === "glow") {

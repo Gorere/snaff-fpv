@@ -26,6 +26,7 @@ export default function ClickerPage({ db, returnCase, initialTab = "clicker" }: 
   const [popClicks, setPopClicks] = useState(false);
   const idRef = useRef(0);
   const particles = useRef<ParticleHandle>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
 
   // pulse the stat tiles when their values change
   const prevBalance = useRef(balance);
@@ -45,13 +46,19 @@ export default function ClickerPage({ db, returnCase, initialTab = "clicker" }: 
       quests: applyQuestEvent(s.quests, { t: "click" }),
     }));
     sfx.click();
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.detail ? e.clientX - rect.left : rect.width / 2;
-    const y = e.detail ? e.clientY - rect.top : rect.height / 2;
+    // particle coords are relative to the whole stage (the canvas covers the
+    // full section, not just the coin) so sparks can spread out and fall freely.
+    const sr = stageRef.current?.getBoundingClientRect();
+    const x = sr ? e.clientX - sr.left : e.clientX;
+    const y = sr ? e.clientY - sr.top : e.clientY;
     particles.current?.burst(x, y, 24);
     particles.current?.ripple(x, y);
+    // floats use coords relative to the coin button (where the "+5" text rises)
+    const rect = e.currentTarget.getBoundingClientRect();
+    const fx = e.detail ? e.clientX - rect.left : rect.width / 2;
+    const fy = e.detail ? e.clientY - rect.top : rect.height / 2;
     const id = ++idRef.current;
-    setFloats((f) => [...f.slice(-25), { id, x, y }]);
+    setFloats((f) => [...f.slice(-25), { id, x: fx, y: fy }]);
     setTimeout(() => setFloats((f) => f.filter((x) => x.id !== id)), 1000);
     setPressed(true);
     setTimeout(() => setPressed(false), 90);
@@ -102,7 +109,8 @@ export default function ClickerPage({ db, returnCase, initialTab = "clicker" }: 
 
       {tab === "quests" && <QuestsPanel />}
 
-      <div className={cn("relative z-10 mt-[4rem] grid items-center gap-[2.4rem] lg:grid-cols-[1fr_auto_1fr]", tab !== "clicker" && "hidden")}>
+      <div ref={stageRef} className={cn("relative z-10 mt-[4rem] grid items-center gap-[2.4rem] lg:grid-cols-[1fr_auto_1fr]", tab !== "clicker" && "hidden")}>
+        <ParticleCanvas ref={particles} className="pointer-events-none absolute inset-0 z-20 h-full w-full" ambient coins />
         {/* stats */}
         <div className="order-2 grid grid-cols-2 gap-[1.2rem] lg:order-1 lg:grid-cols-1">
           <Stat label="Баланс" pop={popBalance} className="fx-rise" delay={0.05} value={<Price value={balance} className="text-[2.4rem] text-white" coin="h-[2.2rem] w-[2.2rem]" />} />
@@ -113,7 +121,6 @@ export default function ClickerPage({ db, returnCase, initialTab = "clicker" }: 
 
         {/* coin */}
         <div className="fx-coin-stage relative order-1 flex h-[34rem] w-[34rem] max-w-full justify-center lg:order-2">
-          <ParticleCanvas ref={particles} className="pointer-events-none absolute inset-0 z-20 h-full w-full" ambient coins />
           <button
             type="button"
             aria-label={`Получить ${PER_CLICK} ₽`}
