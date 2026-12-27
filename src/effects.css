@@ -1,9 +1,9 @@
 /* =========================================================================
    effects.css — visual system for Clicker / Quests / Rewards
-   aurora backgrounds · particles · shimmer · glow · smooth entrances
+   glassmorphism · particle canvas · glow · 3D depth · smooth entrances
    ========================================================================= */
 
-/* ---- aurora / moving gradient orbs background ------------------------- */
+/* ---- animated gradient mesh background -------------------------------- */
 .fx-aurora {
   position: absolute;
   inset: 0;
@@ -17,90 +17,67 @@
   content: "";
   position: absolute;
   border-radius: 50%;
-  filter: blur(4rem);
-  opacity: 0.45;
+  filter: blur(6rem);
   will-change: transform;
 }
 .fx-aurora::before {
-  width: 38rem;
-  height: 38rem;
-  left: -8rem;
-  top: -6rem;
-  background: radial-gradient(circle, #44c987 0%, transparent 70%);
-  animation: fxDriftA 18s ease-in-out infinite;
+  width: 50rem; height: 50rem;
+  left: -10rem; top: -12rem;
+  background: radial-gradient(circle, #44c987 0%, transparent 65%);
+  opacity: 0.4;
+  animation: fxDriftA 20s ease-in-out infinite;
 }
 .fx-aurora::after {
-  width: 34rem;
-  height: 34rem;
-  right: -6rem;
-  bottom: -8rem;
-  background: radial-gradient(circle, #2bb3ff 0%, transparent 70%);
-  opacity: 0.3;
-  animation: fxDriftB 22s ease-in-out infinite;
+  width: 44rem; height: 44rem;
+  right: -8rem; bottom: -14rem;
+  background: radial-gradient(circle, #2bb3ff 0%, transparent 65%);
+  opacity: 0.28;
+  animation: fxDriftB 24s ease-in-out infinite;
 }
 .fx-aurora > .fx-orb {
-  width: 26rem;
-  height: 26rem;
-  left: 50%;
-  top: 40%;
-  margin: -13rem 0 0 -13rem;
-  background: radial-gradient(circle, #ffd36b 0%, transparent 70%);
-  opacity: 0.18;
-  animation: fxDriftC 26s ease-in-out infinite;
+  width: 34rem; height: 34rem;
+  left: 50%; top: 45%;
+  margin: -17rem 0 0 -17rem;
+  background: radial-gradient(circle, #ffd36b 0%, transparent 65%);
+  opacity: 0.16;
+  animation: fxDriftC 28s ease-in-out infinite;
 }
 @keyframes fxDriftA {
   0%, 100% { transform: translate(0, 0) scale(1); }
-  33% { transform: translate(8rem, 6rem) scale(1.15); }
-  66% { transform: translate(-4rem, 10rem) scale(0.9); }
+  33% { transform: translate(10rem, 8rem) scale(1.2); }
+  66% { transform: translate(-6rem, 14rem) scale(0.85); }
 }
 @keyframes fxDriftB {
   0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(-10rem, -8rem) scale(1.2); }
+  50% { transform: translate(-14rem, -10rem) scale(1.25); }
 }
 @keyframes fxDriftC {
-  0%, 100% { transform: translate(-20rem, 0) scale(1); }
-  50% { transform: translate(20rem, -6rem) scale(1.1); }
+  0%, 100% { transform: translate(-24rem, 0) scale(1); }
+  50% { transform: translate(24rem, -8rem) scale(1.15); }
 }
 
-/* ---- sparkle particles (CSS-only) ------------------------------------- */
-.fx-sparkles {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
+/* ---- glass surface ---------------------------------------------------- */
+.fx-glass {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.02) 50%, rgba(255, 255, 255, 0.05) 100%);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 0.8rem 3rem rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -1px 0 rgba(0, 0, 0, 0.3);
 }
-.fx-sparkles > i {
-  position: absolute;
-  width: 0.4rem;
-  height: 0.4rem;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 0.8rem 0.2rem rgba(255, 255, 255, 0.8);
-  opacity: 0;
-  animation: fxSparkle 4s ease-in-out infinite;
-}
-.fx-sparkles > i:nth-child(1) { left: 12%; top: 20%; animation-delay: 0s; }
-.fx-sparkles > i:nth-child(2) { left: 28%; top: 65%; animation-delay: 0.6s; }
-.fx-sparkles > i:nth-child(3) { left: 47%; top: 15%; animation-delay: 1.2s; }
-.fx-sparkles > i:nth-child(4) { left: 63%; top: 75%; animation-delay: 1.8s; }
-.fx-sparkles > i:nth-child(5) { left: 78%; top: 30%; animation-delay: 2.4s; }
-.fx-sparkles > i:nth-child(6) { left: 88%; top: 60%; animation-delay: 3s; }
-.fx-sparkles > i:nth-child(7) { left: 36%; top: 40%; animation-delay: 0.3s; }
-.fx-sparkles > i:nth-child(8) { left: 55%; top: 85%; animation-delay: 1.5s; }
-.fx-sparkles.gold > i { background: #ffd36b; box-shadow: 0 0 0.9rem 0.25rem rgba(255, 211, 107, 0.85); }
-.fx-sparkles.cyan > i { background: #83d8ff; box-shadow: 0 0 0.9rem 0.25rem rgba(131, 216, 255, 0.85); }
-@keyframes fxSparkle {
-  0%, 100% { opacity: 0; transform: translateY(0) scale(0.4); }
-  40% { opacity: 1; transform: translateY(-1.5rem) scale(1); }
-  60% { opacity: 0.9; transform: translateY(-2.4rem) scale(0.7); }
+.fx-glass-2 {
+  background: linear-gradient(150deg, rgba(20, 50, 38, 0.55) 0%, rgba(10, 28, 22, 0.45) 100%);
+  backdrop-filter: blur(12px) saturate(130%);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  border: 1px solid rgba(68, 201, 135, 0.15);
+  box-shadow: 0 0.6rem 2.4rem rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(110, 240, 173, 0.1);
 }
 
-/* ---- card: glow border + lift on hover -------------------------------- */
+/* ---- interactive card: glow border + 3D lift on hover ----------------- */
 .fx-card {
   position: relative;
   isolation: isolate;
-  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-              border-color 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.3s ease, box-shadow 0.3s ease;
 }
 .fx-card::before {
   content: "";
@@ -108,195 +85,217 @@
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  background: radial-gradient(circle at 50% 0%, rgba(68, 201, 135, 0.18), transparent 60%);
+  background: radial-gradient(circle at 50% 0%, rgba(68, 201, 135, 0.22), transparent 65%);
   opacity: 0;
-  transition: opacity 0.35s ease;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+.fx-card::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgba(68, 201, 135, 0.4), transparent 40%, transparent 60%, rgba(110, 240, 173, 0.25));
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  -webkit-mask: linear-gradient(#000, #000) content-box, linear-gradient(#000, #000);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  padding: 1px;
   pointer-events: none;
 }
 .fx-card:hover {
-  transform: translateY(-0.4rem);
-  box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.45), 0 0 0 0.1rem rgba(68, 201, 135, 0.35) inset;
+  transform: translateY(-0.5rem);
+  box-shadow: 0 1.6rem 4.5rem rgba(0, 0, 0, 0.5), 0 0 2.5rem rgba(68, 201, 135, 0.12);
 }
-.fx-card:hover::before { opacity: 1; }
+.fx-card:hover::before,
+.fx-card:hover::after { opacity: 1; }
 
-/* ---- shimmer sweep (progress bars / banners) -------------------------- */
-.fx-shimmer {
-  position: relative;
-  overflow: hidden;
-}
+/* ---- shimmer sweep ---------------------------------------------------- */
+.fx-shimmer { position: relative; overflow: hidden; }
 .fx-shimmer::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.4) 50%, transparent 65%);
   transform: translateX(-100%);
-  animation: fxShimmer 2.4s ease-in-out infinite;
+  animation: fxShimmer 2.6s ease-in-out infinite;
   pointer-events: none;
 }
 @keyframes fxShimmer {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
 }
 
 /* ---- button shine sweep ----------------------------------------------- */
-.fx-shine {
-  position: relative;
-  overflow: hidden;
-}
+.fx-shine { position: relative; overflow: hidden; }
 .fx-shine::after {
   content: "";
   position: absolute;
-  top: 0;
-  left: -60%;
-  width: 40%;
-  height: 100%;
-  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  top: 0; left: -60%;
+  width: 45%; height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.4), transparent);
   transform: skewX(-18deg);
-  transition: left 0.6s ease;
+  transition: left 0.65s ease;
   pointer-events: none;
 }
-.fx-shine:hover::after { left: 130%; }
+.fx-shine:hover::after { left: 140%; }
 
 /* ---- entrance: rise + fade -------------------------------------------- */
-.fx-rise {
-  opacity: 0;
-  animation: fxRise 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
+.fx-rise { opacity: 0; animation: fxRise 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 @keyframes fxRise {
-  from { opacity: 0; transform: translateY(2rem); }
+  from { opacity: 0; transform: translateY(2.5rem) scale(0.97); }
   to { opacity: 1; transform: none; }
 }
 
-/* ---- stat tile pulse on value change ---------------------------------- */
-.fx-pulse {
-  animation: fxPulse 0.5s ease-out;
+/* ---- clicker coin: multi-layer 3D token ------------------------------- */
+.fx-coin-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  perspective: 60rem;
 }
-@keyframes fxPulse {
-  0% { transform: scale(1); }
-  40% { transform: scale(1.06); box-shadow: 0 0 2rem rgba(68, 201, 135, 0.4); }
-  100% { transform: scale(1); }
-}
-
-/* ---- clicker coin: rotating conic ring -------------------------------- */
-.fx-ring {
+.fx-coin-glow {
   position: absolute;
-  inset: -6%;
+  inset: -30%;
   border-radius: 50%;
-  background: conic-gradient(from 0deg, transparent 0deg, rgba(68, 201, 135, 0.6) 60deg, transparent 120deg, rgba(68, 201, 135, 0.4) 200deg, transparent 260deg, rgba(68, 201, 135, 0.5) 320deg, transparent 360deg);
-  -webkit-mask: radial-gradient(circle, transparent 62%, #000 63%, #000 71%, transparent 72%);
-  mask: radial-gradient(circle, transparent 62%, #000 63%, #000 71%, transparent 72%);
-  animation: fxSpin 8s linear infinite;
+  background: radial-gradient(circle, rgba(68, 201, 135, 0.35) 0%, rgba(68, 201, 135, 0.12) 40%, transparent 70%);
+  animation: fxCoinGlow 3.5s ease-in-out infinite;
   pointer-events: none;
 }
-.fx-ring.fast { animation-duration: 3.5s; }
-@keyframes fxSpin {
-  to { transform: rotate(360deg); }
+@keyframes fxCoinGlow {
+  0%, 100% { opacity: 0.6; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.12); }
 }
-
-/* ---- clicker floating background coins -------------------------------- */
-.fx-coins {
+.fx-coin-ring {
   position: absolute;
-  inset: 0;
-  z-index: 0;
+  inset: -8%;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(110, 240, 173, 0.7) 50deg, transparent 110deg, transparent 180deg, rgba(68, 201, 135, 0.5) 230deg, transparent 290deg);
+  -webkit-mask: radial-gradient(circle, transparent 60%, #000 61%, #000 68%, transparent 69%);
+  mask: radial-gradient(circle, transparent 60%, #000 61%, #000 68%, transparent 69%);
+  animation: fxSpin 7s linear infinite;
   pointer-events: none;
 }
-.fx-coins > i {
+.fx-coin-ring.fast { animation-duration: 1.2s; }
+.fx-coin-ring-2 {
   position: absolute;
-  width: 1.4rem;
-  height: 1.4rem;
+  inset: -14%;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #9af5c6, #44c987 60%, #1f7a4c);
-  box-shadow: 0 0 1rem rgba(68, 201, 135, 0.5);
-  opacity: 0;
-  animation: fxCoinFloat 9s ease-in-out infinite;
+  background: conic-gradient(from 180deg, transparent 0deg, rgba(255, 211, 107, 0.4) 80deg, transparent 160deg, transparent 260deg, rgba(255, 211, 107, 0.3) 320deg, transparent 360deg);
+  -webkit-mask: radial-gradient(circle, transparent 73%, #000 74%, #000 79%, transparent 80%);
+  mask: radial-gradient(circle, transparent 73%, #000 74%, #000 79%, transparent 80%);
+  animation: fxSpin 11s linear infinite reverse;
+  pointer-events: none;
 }
-.fx-coins > i:nth-child(1) { left: 18%; animation-delay: 0s; }
-.fx-coins > i:nth-child(2) { left: 34%; animation-delay: 1.5s; }
-.fx-coins > i:nth-child(3) { left: 52%; animation-delay: 3s; }
-.fx-coins > i:nth-child(4) { left: 68%; animation-delay: 4.5s; }
-.fx-coins > i:nth-child(5) { left: 82%; animation-delay: 6s; }
-@keyframes fxCoinFloat {
-  0% { bottom: -10%; opacity: 0; transform: translateX(0) scale(0.6); }
-  15% { opacity: 0.7; }
-  50% { transform: translateX(1.5rem) scale(1); }
-  85% { opacity: 0.7; }
-  100% { bottom: 110%; opacity: 0; transform: translateX(-1.5rem) scale(0.6); }
+@keyframes fxSpin { to { transform: rotate(360deg); } }
+
+/* ---- ripple wave (CSS fallback when canvas not over the target) ------- */
+.fx-ripple {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid rgba(110, 240, 173, 0.7);
+  animation: fxRipple 0.7s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes fxRipple {
+  from { width: 0; height: 0; opacity: 0.8; margin: 0; }
+  to { width: 30rem; height: 30rem; opacity: 0; margin: -15rem; }
 }
 
-/* ---- progress bar glow fill ------------------------------------------- */
+/* ---- progress bar with glowing animated fill -------------------------- */
 .fx-bar {
   position: relative;
   overflow: hidden;
-  box-shadow: inset 0 0 0.2rem rgba(0, 0, 0, 0.3);
+  box-shadow: inset 0 0 0.3rem rgba(0, 0, 0, 0.4);
 }
 .fx-bar > .fx-bar-fill {
   position: relative;
-  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 0 1rem var(--bar-color, #44c987);
 }
 .fx-bar > .fx-bar-fill::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
   transform: translateX(-100%);
   animation: fxShimmer 2.2s ease-in-out infinite;
 }
 
-/* ---- confetti burst on claim (single use) ----------------------------- */
-.fx-confetti {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  pointer-events: none;
-}
+/* ---- confetti burst --------------------------------------------------- */
+.fx-confetti { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
 .fx-confetti > i {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 0.8rem;
-  height: 0.8rem;
-  opacity: 0;
-  animation: fxConfetti 0.9s ease-out forwards;
+  position: absolute; top: 50%; left: 50%;
+  width: 0.9rem; height: 0.9rem; opacity: 0;
+  animation: fxConfetti 0.95s ease-out forwards;
 }
-.fx-confetti > i:nth-child(1) { background: #44c987; --dx: 6rem; --dy: -7rem; }
-.fx-confetti > i:nth-child(2) { background: #ffd36b; --dx: -6rem; --dy: -6rem; }
-.fx-confetti > i:nth-child(3) { background: #83d8ff; --dx: 8rem; --dy: -2rem; }
-.fx-confetti > i:nth-child(4) { background: #ff8a3d; --dx: -8rem; --dy: -1rem; }
-.fx-confetti > i:nth-child(5) { background: #c25bd7; --dx: 4rem; --dy: 6rem; }
-.fx-confetti > i:nth-child(6) { background: #44c987; --dx: -5rem; --dy: 5rem; }
-.fx-confetti > i:nth-child(7) { background: #ffd36b; --dx: 9rem; --dy: 3rem; }
-.fx-confetti > i:nth-child(8) { background: #83d8ff; --dx: -9rem; --dy: 2rem; }
+.fx-confetti > i:nth-child(1) { background: #44c987; --dx: 7rem; --dy: -8rem; }
+.fx-confetti > i:nth-child(2) { background: #ffd36b; --dx: -7rem; --dy: -7rem; }
+.fx-confetti > i:nth-child(3) { background: #83d8ff; --dx: 9rem; --dy: -3rem; }
+.fx-confetti > i:nth-child(4) { background: #ff8a3d; --dx: -9rem; --dy: -1rem; }
+.fx-confetti > i:nth-child(5) { background: #c25bd7; --dx: 5rem; --dy: 7rem; }
+.fx-confetti > i:nth-child(6) { background: #44c987; --dx: -6rem; --dy: 6rem; }
+.fx-confetti > i:nth-child(7) { background: #ffd36b; --dx: 10rem; --dy: 3rem; }
+.fx-confetti > i:nth-child(8) { background: #83d8ff; --dx: -10rem; --dy: 2rem; }
+.fx-confetti > i:nth-child(9) { background: #ff8a3d; --dx: 2rem; --dy: -9rem; }
+.fx-confetti > i:nth-child(10) { background: #c25bd7; --dx: -3rem; --dy: 9rem; }
 @keyframes fxConfetti {
-  0% { opacity: 1; transform: translate(-50%, -50%) scale(0.5); }
-  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.2) rotate(180deg); }
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(0.4); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.3) rotate(200deg); }
 }
 
-/* ---- tier badge glow -------------------------------------------------- */
-.fx-tier-glow {
-  position: relative;
-}
+/* ---- tier label glow -------------------------------------------------- */
+.fx-tier-glow { position: relative; text-shadow: 0 0 1.2rem currentColor; }
 .fx-tier-glow::after {
   content: "";
   position: absolute;
-  inset: -0.3rem;
-  border-radius: 0.3rem;
-  background: var(--tier-color, #44c987);
-  opacity: 0.18;
-  filter: blur(0.5rem);
+  inset: -0.4rem;
+  border-radius: 0.4rem;
+  background: currentColor;
+  opacity: 0.12;
+  filter: blur(0.7rem);
   z-index: -1;
   animation: fxGlowPulse2 3s ease-in-out infinite;
 }
 @keyframes fxGlowPulse2 {
-  0%, 100% { opacity: 0.12; }
-  50% { opacity: 0.3; }
+  0%, 100% { opacity: 0.1; }
+  50% { opacity: 0.28; }
+}
+
+/* ---- stat value pop on change ----------------------------------------- */
+.fx-pop { animation: fxPop 0.45s ease-out; }
+@keyframes fxPop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.08); filter: brightness(1.3); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+
+/* ---- hero banner sheen ------------------------------------------------ */
+.fx-hero-sheen {
+  position: relative;
+}
+.fx-hero-sheen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, transparent 30%, rgba(255, 255, 255, 0.08) 45%, rgba(255, 211, 107, 0.12) 50%, rgba(255, 255, 255, 0.08) 55%, transparent 70%);
+  background-size: 250% 100%;
+  animation: fxSheen 6s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes fxSheen {
+  0%, 100% { background-position: 150% 0; }
+  50% { background-position: -50% 0; }
 }
 
 /* ---- respect reduced motion ------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   .fx-aurora::before, .fx-aurora::after, .fx-aurora > .fx-orb,
-  .fx-sparkles > i, .fx-shimmer::after, .fx-shine::after, .fx-ring,
-  .fx-coins > i, .fx-bar > .fx-bar-fill::after, .fx-confetti > i,
-  .fx-tier-glow::after, .fx-rise, .fx-pulse {
+  .fx-shimmer::after, .fx-shine::after, .fx-coin-glow, .fx-coin-ring,
+  .fx-coin-ring-2, .fx-bar > .fx-bar-fill::after, .fx-confetti > i,
+  .fx-tier-glow::after, .fx-rise, .fx-pop, .fx-hero-sheen::before {
     animation: none !important;
   }
   .fx-rise { opacity: 1; }
