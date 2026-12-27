@@ -1,7 +1,9 @@
 /* ---------------------------------------------------------------- */
 /* Roulette (DOM port of the original Pixi roulette)                */
 /* ---------------------------------------------------------------- */
+.case-roll-stage { position: relative; width: 100%; flex: none; overflow-x: clip; }
 .roulette { position: relative; overflow: visible; }
+.roulette-motion { position: absolute; inset: 0; }
 .roulette-strip {
   position: absolute;
   inset-inline: 0;
@@ -20,7 +22,7 @@
     radial-gradient(circle at 50% 50%, transparent var(--cut-in), #000 var(--cut-out));
   mask-composite: intersect;
 }
-.roulette-strip-inner { position: absolute; inset-inline: 0; height: 100%; }
+.roulette-strip-inner { position: absolute; inset: 0; }
 .roulette-card { position: absolute; display: grid; place-items: center; border: 0.2rem solid rgba(0, 0, 0, 0.1); }
 .roulette-card-img { max-width: none; object-fit: contain; pointer-events: none; }
 .roulette-lens { position: absolute; top: 0; overflow: hidden; pointer-events: none; }
@@ -42,22 +44,22 @@
 .roulette[data-revealed] { opacity: 0.45; transition: opacity 0.5s cubic-bezier(0, 0, 0.58, 1); }
 
 .roulette-stack { position: absolute; left: 50%; display: flex; flex-wrap: wrap; justify-content: center; transform-origin: top center; }
-.roulette-cell { position: relative; flex: none; }
+.roulette-cell { position: relative; flex: none; isolation: isolate; }
 .opened-layer { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-.opened-wrap { position: absolute; inset-inline: 0; top: 0; display: flex; flex-direction: column; align-items: center; }
-.opened-reveal {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0;
-  transform: scale(0.7);
-  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-  backface-visibility: hidden;
+.opened-wrap { position: absolute; inset-inline: 0; display: flex; flex-direction: column; align-items: center; }
+.opened-card { position: relative; flex: none; isolation: isolate; }
+.opened-card[data-impact]:not([data-top]) { animation: reveal-item 700ms cubic-bezier(.22,1,.36,1) both; }
+.opened-plate {
+  position: absolute;
+  inset: 0;
+  border: 0.2rem solid #0000001a;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--drop-color) 50%, transparent)),
+              radial-gradient(ellipse closest-corner, #7f7d7d 32%, #615b63);
 }
-.opened-reveal[data-mobile] { flex-direction: column; }
-.opened-reveal[data-on] { opacity: 1; transform: scale(1); }
-.opened-card { position: relative; flex: none; }
+@keyframes reveal-item { from { opacity: 0; transform: scale(.7); } }
 .opened-sell {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex: none;
   align-items: center;
@@ -149,6 +151,8 @@
 .case-speed:disabled { opacity: 0.5; }
 .case-speed img { width: 2.4rem; height: 2.4rem; }
 .case-open-button { height: 4.4rem; padding: 0 2rem; font-family: var(--font-oswald); font-size: 1.6rem; font-weight: 400; }
+.case-skip { background: #0007; border-radius: .2rem; border: 1px solid #fff4; text-transform: uppercase; }
+.case-skip:hover { background: #0009; }
 .case-sell-all { display: flex; height: 4.4rem; align-items: center; gap: 1rem; padding: 0 2rem; border-radius: 0.2rem; background: rgba(0, 0, 0, 0.45); font-size: 1.6rem; font-weight: 700; text-transform: uppercase; }
 .case-sell-all:disabled { opacity: 0.6; }
 .case-sell-all:not(:disabled):hover { background: rgba(0, 0, 0, 0.6); }
@@ -258,9 +262,10 @@
 
 @media (width < 993px) {
   .case-scene-host { left: 0; top: 20rem; height: 16.529rem; transform: rotate(-0.41deg); }
-  .case-back { left: 1rem; top: 6rem; height: 3.2rem; padding: 0 1rem 0 0.5rem; font-size: 1.2rem; }
+  .case-top-button { top: calc(var(--header-height) + 8rem); }
+  .case-back { left: 1rem; height: 3.2rem; padding: 0 1rem 0 0.5rem; font-size: 1.2rem; }
   .case-back img { width: 1.6rem; height: 1.6rem; }
-  .case-sound { right: 1rem; top: 6rem; width: 3.2rem; height: 3.2rem; }
+  .case-sound { right: 1rem; width: 3.2rem; height: 3.2rem; }
   .case-sound img { width: 2rem; height: 2rem; }
   .case-panel { padding: 1rem 0 6rem; background-color: rgba(0, 0, 0, 0.22); }
   .case-panel-surface { display: none; }
@@ -305,101 +310,33 @@
 .live-drop-row::before { position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.015)); opacity: 0; content: ""; transition: opacity 0.2s ease-out; }
 .live-drop-row:hover::before { opacity: 1; }
 
-/* ---------------------------------------------------------------- */
-/* Top drop: a rare drop (worth ≥ 2× the case price)               */
-/* ---------------------------------------------------------------- */
-.roulette-top-aura {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  z-index: 0;
-  width: 78rem;
-  max-width: 140vw;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 177, 64, 0.36) 0, rgba(255, 177, 64, 0.13) 34%, transparent 68%);
-  opacity: 0;
-  pointer-events: none;
-  transform: translate(-50%, -50%);
-  transition: opacity 0.5s ease-out;
+.roulette-focus { position: absolute; top: 50%; left: 50%; z-index: 2; translate: -50% -50%; }
+.roulette[data-rumble] .roulette-marker {
+  background: var(--drop-color);
+  box-shadow: 0 0 .8rem var(--drop-color), 0 0 2rem var(--drop-color);
 }
-.roulette[data-top]:not([data-revealed]) .roulette-top-aura { opacity: 1; animation: top-aura 1.8s ease-in-out infinite; }
-.roulette[data-top] .roulette-marker {
-  background: #ffd15c;
-  box-shadow: 0 0 1.4rem rgba(255, 188, 72, 0.95), 0 0 3.6rem rgba(255, 158, 57, 0.55);
-  animation: top-marker 0.9s ease-in-out infinite alternate;
+.roulette[data-rumble] .roulette-motion {
+  --shake: .15rem;
+  animation: roulette-rumble .16s linear infinite;
 }
-.roulette[data-top] .roulette-lens-circle {
-  background: radial-gradient(circle, rgba(255, 188, 72, 0.04), rgba(0, 0, 0, 0.48));
-  box-shadow: inset 0 0 0 0.2rem rgba(255, 188, 72, 0.6), inset 0 0 3rem rgba(255, 158, 57, 0.25);
+.roulette[data-rumble="2"] .roulette-motion { --shake: .35rem; animation-duration: .11s; }
+.roulette-stack[data-impact] { animation: case-impact 650ms cubic-bezier(.3,.6,.4,1) 90ms; }
+@keyframes roulette-rumble {
+  20% { translate: calc(-1 * var(--shake)) calc(.45 * var(--shake)); }
+  45% { translate: var(--shake) calc(-.6 * var(--shake)); }
+  72% { translate: calc(-.4 * var(--shake)) calc(-1 * var(--shake)); }
+  88% { translate: calc(.5 * var(--shake)) var(--shake); }
 }
-.roulette[data-top][data-revealed] { opacity: 0; transition: opacity 0.35s ease-in; }
-
-.opened-reveal { position: relative; z-index: 0; }
-.opened-top-rays {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  z-index: -1;
-  width: 168%;
-  max-width: none;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: repeating-conic-gradient(from 0deg, rgba(255, 190, 80, 0.45) 0deg 5deg, transparent 5deg 18deg);
-  -webkit-mask-image: radial-gradient(circle, transparent 0 27%, #000 43%, transparent 72%);
-  mask-image: radial-gradient(circle, transparent 0 27%, #000 43%, transparent 72%);
-  opacity: 0;
-  pointer-events: none;
-  transform: translate(-50%, -50%);
-}
-.opened-reveal[data-on][data-top] .opened-top-rays { opacity: 1; animation: top-rays 8s linear infinite; }
-.opened-card[data-top] {
-  z-index: 1;
-  border-radius: 0.2rem;
-  box-shadow: 0 0 2.8rem rgba(255, 174, 57, 0.55), 0 0 7rem rgba(255, 174, 57, 0.28);
-}
-.opened-top-badge {
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% + 0.9rem);
-  z-index: 5;
-  padding: 0.55rem 1.6rem 0.5rem;
-  border: 1px solid #ffe0a3;
-  border-radius: 0.2rem;
-  background: linear-gradient(180deg, #ffd978 0%, #ff9e2e 100%);
-  box-shadow: 0 0 2rem rgba(255, 174, 57, 0.55), 0 0.2rem 0.6rem rgba(0, 0, 0, 0.3);
-  color: #2a1500;
-  font-family: var(--font-oswald);
-  font-size: 1.4rem;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  transform: translateX(-50%) skewX(-10deg);
-}
-.case-top-flash {
-  position: fixed;
-  inset: 0;
-  z-index: 25;
-  background: radial-gradient(circle at 50% 38%, rgba(255, 190, 80, 0.2), transparent 58%);
-  pointer-events: none;
-  animation: top-flash 1.6s ease-out both;
-}
-@keyframes top-aura { 0%, 100% { transform: translate(-50%, -50%) scale(0.94); } 50% { transform: translate(-50%, -50%) scale(1.06); } }
-@keyframes top-marker { from { filter: brightness(1); } to { filter: brightness(1.45); } }
-@keyframes top-rays { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
-@keyframes top-flash { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
-
-@media (width < 993px) {
-  .opened-top-badge { bottom: calc(100% + 0.4rem); padding: 0.35rem 0.8rem; font-size: 1rem; letter-spacing: 0.05em; }
-  .roulette-top-aura { width: 42rem; }
-  .opened-top-rays { width: 190%; }
+@keyframes case-impact {
+  7% { translate: -.7rem .6rem; }
+  17% { translate: .55rem -.5rem; }
+  30% { translate: -.35rem .4rem; }
+  45% { translate: .25rem -.3rem; }
+  63% { translate: -.15rem .15rem; }
+  80% { translate: .1rem -.1rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .roulette[data-top]:not([data-revealed]) .roulette-top-aura,
-  .roulette[data-top] .roulette-marker,
-  .opened-reveal[data-on][data-top] .opened-top-rays { animation: none; }
-  .case-top-flash { animation-duration: 0.01s; }
+  .roulette[data-rumble] .roulette-motion, .roulette-stack[data-impact], .opened-card[data-impact], .case-scene-fallback { animation: none; }
+  .case-scene, .case-backdrop img, .case-backdrop-dim { transition: none; }
 }

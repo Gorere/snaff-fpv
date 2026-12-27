@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 import type { DB } from "../lib/data";
 import { fmtInt } from "../lib/data";
-import { removeItems, resetAll, setState, useStore } from "../lib/store";
+import { removeItems, resetAll, setState, trackQuest, useStore } from "../lib/store";
 import { sfx } from "../lib/sound";
-import { GreenButton, ItemCard, Price } from "../components/chrome";
+import { GreenButton, ItemCard, ItemImage, Price } from "../components/chrome";
 import { cn } from "../utils/cn";
 
 export default function InventoryPage({ db }: { db: DB }) {
@@ -23,10 +23,12 @@ export default function InventoryPage({ db }: { db: DB }) {
 
   const sell = (uids: string[]) => {
     const set = new Set(uids);
-    const sum = list.filter((x) => set.has(x.inv.uid)).reduce((a, b) => a + b.item.price, 0);
-    if (!uids.length) return;
+    const chosen = list.filter((x) => set.has(x.inv.uid));
+    const sum = chosen.reduce((a, b) => a + b.item.price, 0);
+    if (!chosen.length) return;
     removeItems(uids);
     setState((st) => ({ balance: st.balance + sum }));
+    trackQuest({ t: "sell", n: chosen.length, value: sum });
     setSel(new Set());
     sfx.sell();
   };
@@ -52,7 +54,7 @@ export default function InventoryPage({ db }: { db: DB }) {
         <div className="col-span-2 flex items-center gap-[1rem] rounded-[0.2rem] border border-white/5 bg-black/25 p-[1.2rem] md:col-span-1">
           {best ? (
             <>
-              <img src={best.img} alt="" className="h-[4.5rem] w-[6rem] object-contain" />
+              <ItemImage src={best.img} className="h-[4.5rem] w-[6rem] object-contain" />
               <div className="min-w-0">
                 <div className="text-[1.1rem] uppercase tracking-wider text-white/40">Лучший дроп</div>
                 <Price value={best.price} className="text-[1.5rem] text-[#44C987]" />

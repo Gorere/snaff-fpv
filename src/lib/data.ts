@@ -29,6 +29,41 @@ export type DB = {
 };
 
 const STEAM_PREFIX = "https://community.akamai.steamstatic.com/economy/image/";
+const variantArt = new Map<string, { base: string; failed: boolean }>();
+
+// A phase-specific preview can be unavailable even though the same model and
+// finish have a Steam preview. Never substitute the actual inventory item.
+function indexVariantArt(items: Item[]) {
+  const baseArt = new Map<string, string>();
+  for (const item of items) {
+    if (!item.img.startsWith(STEAM_PREFIX)) continue;
+    const { weapon, skin } = parseName(item.name);
+    if (skin) baseArt.set(`${weapon}|${skin}`, item.img);
+  }
+  for (const item of items) {
+    if (!item.img.includes("pricempire.")) continue;
+    const { weapon, skin } = parseName(item.name);
+    const finish = skin.replace(/(Doppler) (?:Phase [1-4]|Black Pearl|Sapphire|Ruby|Emerald)$/, "$1");
+    const base = baseArt.get(`${weapon}|${finish}`);
+    if (base) variantArt.set(item.img, { base, failed: false });
+  }
+}
+
+export function itemArtUrl(src: string) {
+  const preview = variantArt.get(src);
+  return preview?.failed ? preview.base : src;
+}
+
+export function fallbackArtUrl(src: string) {
+  const preview = variantArt.get(src);
+  if (preview) preview.failed = true;
+  return preview?.base;
+}
+
+export function itemArtScale(item: Item) {
+  if (itemArtUrl(item.img).includes("pricempire.")) return 0.82;
+  return item.name.trimStart().startsWith("\u2605") ? 0.9 : 1;
+}
 
 let dbPromise: Promise<DB> | null = null;
 
@@ -46,11 +81,12 @@ export function loadDB(): Promise<DB> {
             id,
             name,
             price,
-            img: img.startsWith("http") ? img : `${STEAM_PREFIX}${img}/360fx360f`,
+            img: img.startsWith("http") || img.startsWith("/") ? img : `${STEAM_PREFIX}${img}/360fx360f`,
             color,
           });
         }
         const allItems = [...items.values()].sort((a, b) => a.price - b.price);
+        indexVariantArt(allItems);
         const cases = raw.cases.map((c) => ({ ...c, image: `/${c.image.replace(/^\//, "")}` }));
         const caseBySlug = new Map(cases.map((c) => [c.slug, c]));
         return { sections: raw.sections, cases, items, allItems, caseBySlug };
@@ -158,8 +194,48 @@ export function caseOdds(c: Case, db: DB): number[] {
   return p;
 }
 
-export function rollCase(c: Case, db: DB): Item {
-  const p = caseOdds(c, db);
+/**
+ * The hidden right-Alt opening: a random top drop of the case, i.e. any item worth at
+ * least `multiplier` case prices. A case without such items gives one of its three priciest.
+ */
+/** A case qualifies a drop as "top" at 4× its price; for the priciest cases, where
+ *  no skin reaches that multiple, the top tier of the case pool is used instead. */
+export function topDropThreshold(c: Case, db: DB, multiplier: number) {
+  const prices = c.items.map((id) => db.items.get(id)?.price ?? 0);
+  const richest = prices.length ? Math.max(...prices) : 0;
+  return Math.min(c.price * multiplier, richest);
+}
+
+export function rollTopDrop(c: Case, db: DB, multiplier: number): Item {
+  const items = c.items.map((id) => db.items.get(id)!).sort((a, b) => b.price - a.price);
+  const threshold = topDropThreshold(c, db, multiplier);
+  const top = items.filter((item) => item.price >= threshold);
+  const pool = top.length ? top : items.slice(0, 3);
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+/**
+ * Case odds adjusted by the shared adaptive RTP meter (90–110%).
+ * Above 100% the weights of items above the median price grow a little and the
+ * cheap ones shrink; below 100% it is the other way around. At most a gentle
+ * nudge: even at the extremes the top items gain roughly ×1.3–1.4 relative
+ * weight, so individual drops still feel random.
+ */
+export function caseOddsAdjusted(c: Case, db: DB, rtp = 100): number[] {
+  const base = caseOdds(c, db);
+  const bias = (Math.min(110, Math.max(90, rtp)) - 100) / 100;
+  if (!bias) return base;
+  const prices = c.items.map((id) => Math.max(db.items.get(id)?.price ?? 0.01, 0.01));
+  const sorted = [...prices].sort((a, b) => a - b);
+  const median = sorted[Math.floor(sorted.length / 2)] || 1;
+  const alpha = bias * 1.5;
+  const w = base.map((p, i) => p * Math.pow(prices[i] / median, alpha));
+  const total = w.reduce((a, b) => a + b, 0) || 1;
+  return w.map((x) => x / total);
+}
+
+export function rollCase(c: Case, db: DB, rtp = 100): Item {
+  const p = rtp === 100 ? caseOdds(c, db) : caseOddsAdjusted(c, db, rtp);
   let r = Math.random();
   for (let i = 0; i < p.length; i++) {
     r -= p[i];
@@ -176,9 +252,11 @@ export const UPGRADE_MULT = 103;
 export const UPGRADE_MAX = 80;
 export const UPGRADE_MIN = 1;
 
-export function upgradeChance(stake: number, target: number) {
+export function upgradeChance(stake: number, target: number, rtp = 100) {
   if (!(target > 0) || !(stake > 0)) return 0;
-  const raw = (stake / target) * UPGRADE_MULT;
+  // RTP is a gentle adaptive modifier: 90% => 0.9× chance, 110% => 1.1× chance.
+  // Keep the original formula as the base so existing target selection stays intact.
+  const raw = (stake / target) * UPGRADE_MULT * Math.min(1.1, Math.max(0.9, rtp / 100));
   return Math.min(UPGRADE_MAX, Math.max(UPGRADE_MIN, raw));
 }
 
@@ -228,10 +306,82 @@ export function presetTarget(db: DB, stake: number, preset: Preset) {
 // disclose the odds, so the prize is drawn from items worth 0.15x..4x the
 // stake, weighted so the average payout matches the cases (RTP).
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// Lucky Drop (Golden Zone at the bottom of the Upgrade wheel, as on caser.new).
+// Randomly appears on some upgrade spins; if the pointer lands inside the
+// golden wedge at 180°, the target upgrades into a higher-priced skin via the
+// vertical roulette ("Выше цели · ×...").
+// ---------------------------------------------------------------------------
+export type SuperDrop = {
+  shown: boolean;
+  won: boolean;
+  item?: Item;
+  rouletteItems?: Item[];
+};
+
+const LUCKY_DROP_APPEAR_CHANCE = 0.26;
+
+/**
+ * `forced` is the hidden right-Alt upgrade: the golden zone always appears and the
+ * pointer always lands in it. Without it the odds below are unchanged.
+ */
+export function rollSuperDrop(db: DB, target: Item, chance: number, betWon: boolean, forced = false): SuperDrop {
+  const higher = db.allItems.filter((i) => i.id !== target.id && i.price >= target.price * 1.12);
+  // Nothing is worth more than the target: a forced hit still lands in gold and pays the target itself.
+  if (higher.length === 0) return { shown: forced, won: forced };
+
+  if (!forced) {
+    const shown = Math.random() < LUCKY_DROP_APPEAR_CHANCE;
+    if (!shown || !betWon) return { shown, won: false };
+
+    // When chance < 10%, the winning arc sits entirely inside the golden wedge at 180°,
+    // so any win with the golden zone active lands in gold; at higher chances, a subset of wins hit gold.
+    const hitProb = chance < 10 ? 1 : Math.min(0.55, Math.max(0.26, 14 / chance));
+    if (Math.random() >= hitProb) return { shown: true, won: false };
+  }
+
+  const inBand = higher.filter((i) => i.price >= target.price * 1.25 && i.price <= target.price * 3.5);
+  const prizePool = inBand.length >= 4 ? inBand : higher.slice(0, Math.min(24, higher.length));
+  const weights = prizePool.map((i) => Math.pow(Math.max(i.price / target.price, 1.05), -1.6));
+  const totalW = weights.reduce((a, b) => a + b, 0) || 1;
+  let r = Math.random() * totalW;
+  let prize = prizePool[prizePool.length - 1];
+  for (let i = 0; i < prizePool.length; i++) {
+    r -= weights[i];
+    if (r <= 0) {
+      prize = prizePool[i];
+      break;
+    }
+  }
+
+  // Build rouletteItems pool around target..maxTeaser for UpgradeRoulette (indices 14 & 29 use the priciest teaser).
+  const maxBandPrice = Math.max(prize.price * 2.4, target.price * 4.8);
+  const candidates = higher.filter((i) => i.id !== prize.id && i.price <= maxBandPrice);
+  const sourcePool = candidates.length >= 8 ? candidates : higher.filter((i) => i.id !== prize.id);
+  const rouletteItems: Item[] = [];
+  if (sourcePool.length <= 20) {
+    rouletteItems.push(...sourcePool);
+  } else {
+    const step = (sourcePool.length - 1) / 19;
+    for (let k = 0; k < 20; k++) {
+      rouletteItems.push(sourcePool[Math.round(k * step)]);
+    }
+  }
+  // Ensure at least one exciting teaser item above the won prize if available in the DB.
+  const teasers = higher.filter((i) => i.price > prize.price * 1.15 && i.price <= prize.price * 4);
+  if (teasers.length > 0) {
+    const teaser = teasers[Math.min(teasers.length - 1, Math.floor(teasers.length * 0.65))];
+    if (!rouletteItems.some((x) => x.id === teaser.id)) rouletteItems.push(teaser);
+  }
+  if (rouletteItems.length === 0) rouletteItems.push(target);
+
+  return { shown: true, won: true, item: prize, rouletteItems };
+}
+
 export const MYSTERY_MIN = 20;
 export const MYSTERY_MAX = 300000;
 
-export function rollMystery(db: DB, stake: number): Item {
+export function rollMystery(db: DB, stake: number, rtp = 100): Item {
   const inBand = db.allItems.filter((i) => i.price >= stake * 0.15 && i.price <= stake * 4);
   const pool =
     inBand.length >= 12
@@ -239,9 +389,10 @@ export function rollMystery(db: DB, stake: number): Item {
       : [...db.allItems]
           .sort((a, b) => Math.abs(Math.log(a.price / stake)) - Math.abs(Math.log(b.price / stake)))
           .slice(0, 60);
+  // The shared RTP meter shifts the expected payout by at most ±10%.
   const odds = powerLaw(
     pool.map((i) => Math.max(i.price, 0.01) / stake),
-    RTP
+    RTP * Math.min(1.1, Math.max(0.9, rtp / 100))
   );
   let r = Math.random();
   for (let i = 0; i < odds.length; i++) {

@@ -11,7 +11,6 @@ const TRIGGERS = ["Case", "Caselight", "Shadow"];
 type Positioned = SplineObject & { position?: { x: number; y: number; z: number } };
 
 export type CaseSceneHandle = {
-  isReady(): boolean;
   /** Plays the original "case opens" animation (the lid pops and the case flies up). */
   playOpenEffect(): void;
 };
@@ -128,7 +127,6 @@ const CaseScene = forwardRef<CaseSceneHandle, { image: string; mobile: boolean; 
   }, [image, mobile]);
 
   useImperativeHandle(ref, () => ({
-    isReady: () => failed || (ready && !!app.current),
     playOpenEffect: () => {
       const scene = app.current;
       if (!scene || failed || !ready) {

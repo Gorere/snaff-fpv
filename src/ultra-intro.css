@@ -1,0 +1,662 @@
+/* Short cinematic for Ultra-Premium top drops.
+   Master timeline: --intro-ms (5400ms).
+   0–24%   drop from above and hit the floor
+   24–48%  shockwaves, dust, sparks, squash and bounce back onto the floor
+   48–52%  build-up along the lid seam
+   52–92%  the lid slowly opens while bright light bursts from inside
+   92–100% gentle dissolve into the roulette roll */
+
+.uc-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 1000000;
+  overflow: hidden;
+  isolation: isolate;
+  background: #0b0e14;
+  --floor-y: 22%;
+  --rig-w: min(54vw, 680px);
+  animation: uc-stage-life var(--intro-ms) linear both;
+}
+
+.uc-stage *,
+.uc-stage *::before,
+.uc-stage *::after {
+  box-sizing: border-box;
+}
+
+/* Background arena (CS2 courtyard blurred like the original cinematics) */
+.uc-bg {
+  position: absolute;
+  inset: -4%;
+  z-index: 0;
+  background: url("/cdn/fa/videos/case-bg-poster2.webp") center / cover no-repeat;
+  filter: blur(8px) saturate(1.2);
+  opacity: 0.45;
+  animation: uc-bg-life var(--intro-ms) ease-out both;
+}
+.uc-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 52% 38% at 50% calc(100% - var(--floor-y)), color-mix(in srgb, var(--drop-color) 36%, transparent), transparent 70%),
+    linear-gradient(180deg, rgba(7, 9, 14, 0.72) 0%, rgba(8, 10, 16, 0.38) 44%, rgba(14, 17, 26, 0.88) 100%);
+}
+
+.uc-ambience {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: radial-gradient(ellipse 60% 48% at 50% 52%, color-mix(in srgb, var(--drop-color) 30%, transparent), transparent 72%);
+  animation: uc-ambience var(--intro-ms) ease-in-out both;
+}
+
+.uc-camera {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  animation: uc-camera-shake var(--intro-ms) linear both;
+}
+
+/* Polished floor perspective grid: lines converge toward the horizon above the case */
+.uc-floor-grid {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-radial-gradient(ellipse 68% 22% at 50% calc(100% - var(--floor-y)), transparent 0 5.4rem, color-mix(in srgb, var(--drop-color), white 30%) 5.5rem 5.7rem, transparent 5.9rem 11rem);
+  -webkit-mask-image: radial-gradient(ellipse 75% 22% at 50% calc(100% - var(--floor-y) - 3rem), #000 20%, transparent 85%);
+  mask-image: radial-gradient(ellipse 75% 22% at 50% calc(100% - var(--floor-y) - 3rem), #000 20%, transparent 85%);
+  opacity: 0.6;
+}
+.uc-floor-light {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--floor-y) - 9vh);
+  width: 76vw;
+  height: 20vh;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse closest-side, color-mix(in srgb, var(--drop-color), white 40%) 0%, color-mix(in srgb, var(--drop-color) 35%, transparent) 38%, rgba(0, 0, 0, 0.45) 72%, transparent 100%);
+  animation: uc-floor-light var(--intro-ms) ease-in-out both;
+}
+
+/* Shockwave rings */
+.uc-rings {
+  position: absolute;
+  left: 50%;
+  bottom: var(--floor-y);
+  width: 0;
+  height: 0;
+  z-index: 2;
+}
+.uc-ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--rig-w) * 1.4);
+  height: calc(var(--rig-w) * 1.4);
+  border-radius: 50%;
+  border: 0.35rem solid var(--drop-color);
+  box-shadow: 0 0 2rem var(--drop-color), inset 0 0 2rem var(--drop-color);
+  opacity: 0;
+}
+.uc-ring-1 {
+  border-color: color-mix(in srgb, var(--drop-color), white 55%);
+  animation: uc-ring-1 var(--intro-ms) ease-out both;
+}
+.uc-ring-2 {
+  animation: uc-ring-2 var(--intro-ms) ease-out both;
+}
+.uc-ring-3 {
+  border-width: 0.15rem;
+  animation: uc-ring-3 var(--intro-ms) ease-out both;
+}
+
+/* Dust clouds */
+.uc-dust {
+  position: absolute;
+  left: 50%;
+  bottom: var(--floor-y);
+  width: 0;
+  height: 0;
+  z-index: 3;
+}
+.uc-dust i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(circle, rgba(236, 230, 218, 0.8) 0%, rgba(195, 192, 200, 0.42) 42%, rgba(150, 148, 168, 0.12) 68%, transparent 80%);
+  filter: blur(6px);
+  animation: uc-dust 1.55s cubic-bezier(0.16, 0.8, 0.3, 1) both;
+}
+
+/* Impact sparks */
+.uc-impact-sparks {
+  position: absolute;
+  left: 50%;
+  bottom: var(--floor-y);
+  width: 0;
+  height: 0;
+  z-index: 4;
+}
+.uc-impact-sparks i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  opacity: 0;
+  background: var(--drop-color);
+  box-shadow: 0 0 0.9rem var(--drop-color), 0 0 1.8rem var(--drop-color);
+  animation: uc-spark 1.05s cubic-bezier(0.14, 0.75, 0.35, 1) both;
+}
+.uc-impact-sparks i.light {
+  background: #fff7df;
+  box-shadow: 0 0 1rem #fff, 0 0 2.2rem var(--drop-color);
+}
+
+/* The case rig */
+.uc-rig {
+  position: absolute;
+  left: 50%;
+  bottom: var(--floor-y);
+  width: var(--rig-w);
+  z-index: 5;
+  transform: translateX(-50%);
+}
+
+.uc-shadow {
+  position: absolute;
+  left: 2%;
+  bottom: -3.2vh;
+  width: 96%;
+  height: 9vh;
+  border-radius: 50%;
+  background: radial-gradient(ellipse closest-side, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.45) 52%, transparent 100%);
+  z-index: 0;
+  animation: uc-shadow var(--intro-ms) ease-out both;
+}
+
+.uc-fall {
+  position: relative;
+  z-index: 1;
+  transform-origin: 50% 100%;
+  animation: uc-fall var(--intro-ms) linear both;
+}
+
+.uc-tilt {
+  position: relative;
+  width: 100%;
+  transform: perspective(1100px) rotateX(9deg);
+  transform-style: preserve-3d;
+  filter: drop-shadow(0 1.8rem 2.8rem rgba(0, 0, 0, 0.55));
+}
+
+/* Invisible spacer: defines the floor geometry (the case footprint). */
+.uc-spacer {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+
+/* Shatter canvas: draws the exact cover, then its glass-like shards.
+   Oversized so shards can fly up and fall below the floor line. */
+canvas.uc-shatter {
+  position: absolute;
+  left: 50%;
+  bottom: -55%;
+  width: 260%;
+  aspect-ratio: 1 / 1;
+  transform: translateX(-50%);
+  z-index: 3;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Vertical beam of light out of the shattered case */
+.uc-beam-holder {
+  position: absolute;
+  left: 50%;
+  top: 6%;
+  width: 0;
+  height: 0;
+  z-index: 2;
+}
+.uc-beam {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: calc(var(--rig-w) * 0.62);
+  height: 125vh;
+  transform-origin: 50% 100%;
+  transform: translateX(-50%) scale(0.25, 0);
+  opacity: 0;
+  background: linear-gradient(180deg,
+    transparent 0%,
+    color-mix(in srgb, var(--drop-color) 35%, transparent) 35%,
+    color-mix(in srgb, var(--drop-color), white 50%) 82%,
+    #ffffff 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 24%, #000 76%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 24%, #000 76%, transparent 100%);
+  filter: blur(0.5rem);
+  mix-blend-mode: screen;
+  animation: uc-beam var(--intro-ms) ease-out both;
+}
+.uc-beam::after {
+  content: "";
+  position: absolute;
+  inset: 0 36%;
+  background: linear-gradient(180deg, transparent 0%, rgba(255, 255, 255, 0.7) 75%, #fff 100%);
+  filter: blur(0.6rem);
+}
+
+/* Godrays fanning out behind the box */
+.uc-rays-holder {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 0;
+  height: 0;
+  z-index: 1;
+}
+.uc-rays {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 240vw;
+  height: 240vw;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  mix-blend-mode: screen;
+}
+.uc-rays-a {
+  background: conic-gradient(from 0deg,
+    transparent 0deg, color-mix(in srgb, var(--drop-color), white 65%) 8deg, transparent 22deg,
+    transparent 48deg, rgba(255,255,255,0.9) 58deg, transparent 76deg,
+    transparent 108deg, color-mix(in srgb, var(--drop-color), white 55%) 124deg, transparent 146deg,
+    transparent 178deg, rgba(255,255,255,0.85) 192deg, transparent 210deg,
+    transparent 242deg, color-mix(in srgb, var(--drop-color), white 65%) 258deg, transparent 284deg,
+    transparent 310deg, rgba(255,255,255,0.8) 324deg, transparent 345deg);
+  filter: blur(1.1rem);
+  -webkit-mask-image: radial-gradient(circle, #000 6%, rgba(0, 0, 0, 0.65) 34%, transparent 68%);
+  mask-image: radial-gradient(circle, #000 6%, rgba(0, 0, 0, 0.65) 34%, transparent 68%);
+  animation: uc-rays-spin-a var(--intro-ms) linear both;
+}
+.uc-rays-b {
+  width: 175vw;
+  height: 175vw;
+  background: conic-gradient(from 30deg,
+    transparent 0deg, color-mix(in srgb, var(--drop-color), white 70%) 15deg, transparent 38deg,
+    transparent 80deg, color-mix(in srgb, var(--drop-color), white 70%) 98deg, transparent 124deg,
+    transparent 168deg, rgba(255,255,255,0.7) 184deg, transparent 210deg,
+    transparent 260deg, color-mix(in srgb, var(--drop-color), white 65%) 276deg, transparent 305deg);
+  filter: blur(1.4rem);
+  -webkit-mask-image: radial-gradient(circle, #000 8%, transparent 64%);
+  mask-image: radial-gradient(circle, #000 8%, transparent 64%);
+  animation: uc-rays-spin-b var(--intro-ms) linear both;
+}
+
+/* Motes of light floating up out of the box */
+.uc-motes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+}
+.uc-motes i {
+  position: absolute;
+  top: 12%;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--drop-color), white 50%);
+  box-shadow: 0 0 0.9rem var(--drop-color), 0 0 1.8rem var(--drop-color);
+  opacity: 0;
+  animation-name: uc-mote;
+  animation-timing-function: ease-out;
+  animation-fill-mode: both;
+}
+
+/* Glass burst particles right at the shatter moment */
+.uc-burst-sparks {
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  width: 0;
+  height: 0;
+  z-index: 9;
+}
+.uc-burst-sparks i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  opacity: 0;
+  background: var(--drop-color);
+  box-shadow: 0 0 0.9rem var(--drop-color), 0 0 1.8rem var(--drop-color);
+  animation: uc-spark 0.9s cubic-bezier(0.14, 0.75, 0.35, 1) both;
+}
+.uc-burst-sparks i.light {
+  background: #fff7df;
+  box-shadow: 0 0 1rem #fff, 0 0 2.2rem var(--drop-color);
+}
+
+/* Full-screen flash and soft fade-out into the roll */
+.uc-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 56%,
+    #ffffff 0%,
+    color-mix(in srgb, var(--drop-color), white 75%) 28%,
+    color-mix(in srgb, var(--drop-color) 35%, transparent) 58%,
+    transparent 85%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: uc-flash var(--intro-ms) ease-in-out both;
+}
+
+.uc-fade {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 56%, #fff 0%, color-mix(in srgb, var(--drop-color), white 70%) 30%, transparent 72%);
+  opacity: 0;
+  animation: uc-fade var(--intro-ms) linear both;
+}
+
+/* Controls */
+.uc-controls {
+  position: absolute;
+  right: 3rem;
+  bottom: 3rem;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.uc-controls button {
+  display: grid;
+  place-items: center;
+  height: 4.4rem;
+  padding: 0 1.8rem;
+  border-radius: 0.3rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(10, 12, 18, 0.68);
+  backdrop-filter: blur(0.8rem);
+  color: #fff;
+  font: 400 1.6rem/1 var(--font-oswald);
+  text-transform: uppercase;
+  transition: background-color 150ms, border-color 150ms;
+}
+.uc-controls button:hover {
+  background: rgba(30, 35, 48, 0.85);
+  border-color: rgba(255, 255, 255, 0.32);
+}
+.uc-controls button:first-child {
+  width: 4.4rem;
+  padding: 0;
+}
+.uc-controls img {
+  width: 2.1rem;
+  height: 2.1rem;
+  pointer-events: none;
+}
+.uc-controls button[aria-pressed="false"] img {
+  opacity: 0.4;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Master timeline keyframes                                                  */
+/* -------------------------------------------------------------------------- */
+
+@keyframes uc-stage-life {
+  0% { opacity: 1; }
+  92% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes uc-bg-life {
+  0% { transform: scale(1.02); }
+  100% { transform: scale(1.16); }
+}
+
+@keyframes uc-ambience {
+  0%, 24% { opacity: 0.2; }
+  26% { opacity: 0.55; }
+  46% { opacity: 0.35; }
+  64% { opacity: 0.85; }
+  88% { opacity: 1; }
+  100% { opacity: 0.3; }
+}
+
+@keyframes uc-camera-shake {
+  0%, 23.5% { transform: translate(0, 0); }
+  24% { transform: translate(-0.9rem, 0.8rem); }
+  25% { transform: translate(0.85rem, -0.6rem); }
+  26% { transform: translate(-0.6rem, 0.5rem); }
+  27.5% { transform: translate(0.4rem, -0.3rem); }
+  29.5% { transform: translate(0, 0); }
+  42% { transform: translate(0.25rem, 0.2rem); }
+  44% { transform: translate(0, 0); }
+  70% { transform: translate(0, 0); }
+  72% { transform: translate(-0.2rem, 0.1rem); }
+  74% { transform: translate(0.2rem, -0.1rem); }
+  76% { transform: translate(0, 0); }
+  100% { transform: translate(0, 0); }
+}
+
+/* Fall: high in the sky -> slams down at 24% -> bounces back up -> lands at 43% -> rest */
+@keyframes uc-fall {
+  0% {
+    transform: translate3d(0, -58vh, 0) rotate(-14deg) scale(1.08);
+    animation-timing-function: cubic-bezier(0.48, 0.02, 0.85, 0.55);
+  }
+  15% {
+    transform: translate3d(0, -23vh, 0) rotate(8deg) scale(1.03);
+    animation-timing-function: linear;
+  }
+  24% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1.18, 0.84);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  29% {
+    transform: translate3d(0, -11vh, 0) rotate(-5deg) scale(0.98, 1.03);
+    animation-timing-function: cubic-bezier(0.35, 0, 0.8, 0.4);
+  }
+  34% {
+    transform: translate3d(0, -2vh, 0) rotate(2deg) scale(1.02, 0.99);
+    animation-timing-function: cubic-bezier(0.6, 0, 1, 0.6);
+  }
+  43% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1.09, 0.91);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  47% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(0.99, 1.01);
+  }
+  51% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes uc-shadow {
+  0% { opacity: 0.1; transform: scale(0.35); }
+  16% { opacity: 0.45; transform: scale(0.65); }
+  24% { opacity: 1; transform: scale(1.22); }
+  29% { opacity: 0.5; transform: scale(0.85); }
+  43% { opacity: 0.95; transform: scale(1.1); }
+  48%, 100% { opacity: 0.85; transform: scale(1); }
+}
+
+@keyframes uc-ring-1 {
+  0%, 23.8% { opacity: 0; transform: translate(-50%, -50%) scale(0.15) scaleY(0.28); }
+  24.2% { opacity: 1; transform: translate(-50%, -50%) scale(0.3) scaleY(0.28); }
+  33% { opacity: 0; transform: translate(-50%, -50%) scale(1.9) scaleY(0.28); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.9) scaleY(0.28); }
+}
+@keyframes uc-ring-2 {
+  0%, 25% { opacity: 0; transform: translate(-50%, -50%) scale(0.15) scaleY(0.28); }
+  25.6% { opacity: 0.8; transform: translate(-50%, -50%) scale(0.3) scaleY(0.28); }
+  36% { opacity: 0; transform: translate(-50%, -50%) scale(2.3) scaleY(0.28); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(2.3) scaleY(0.28); }
+}
+@keyframes uc-ring-3 {
+  0%, 52% { opacity: 0; transform: translate(-50%, -50%) scale(0.2) scaleY(0.28); }
+  56% { opacity: 0.9; transform: translate(-50%, -50%) scale(0.5) scaleY(0.28); }
+  68% { opacity: 0; transform: translate(-50%, -50%) scale(2.4) scaleY(0.28); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(2.4) scaleY(0.28); }
+}
+
+@keyframes uc-dust {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.2); }
+  14% { opacity: 1; transform: translate(-50%, -50%) translate(calc(var(--dust-x) * 0.18), -0.6vh) scale(0.62); }
+  50% { opacity: 0.7; transform: translate(-50%, -50%) translate(calc(var(--dust-x) * 0.6), -1.6vh) scale(1.2); }
+  100% { opacity: 0; transform: translate(-50%, -50%) translate(var(--dust-x), -2.4vh) scale(1.8); }
+}
+
+@keyframes uc-spark {
+  0% { opacity: 0; transform: translate(-50%, -50%) translate(0, 0) scale(1.3); }
+  8% { opacity: 1; }
+  48% { transform: translate(-50%, -50%) translate(calc(var(--spark-x) * 0.7), calc(var(--spark-y) * 1.1)) scale(1); opacity: 0.9; }
+  100% { transform: translate(-50%, -50%) translate(var(--spark-x), calc(var(--spark-y) * 0.2 + 11vh)) scale(0.3); opacity: 0; }
+}
+
+/* The lid slowly opens on the seam, lifted by the light, then melts into the glow */
+@keyframes uc-lid {
+  0%, 48% {
+    transform: translate3d(0, 0, 0) rotateX(0deg) rotateZ(0deg);
+    opacity: 1;
+  }
+  50% {
+    transform: translate3d(0, -0.8%, 0) rotateX(-4deg) rotateZ(-0.5deg);
+    animation-timing-function: cubic-bezier(0.22, 0.7, 0.3, 1);
+  }
+  60% {
+    transform: translate3d(0, -9%, 0) rotateX(-22deg) rotateZ(-1.5deg);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.3, 0, 0.25, 1);
+  }
+  76% {
+    transform: translate3d(0, -36%, 0) rotateX(-38deg) rotateZ(-6deg);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  88% {
+    transform: translate3d(0, -80%, 0) rotateX(-46deg) rotateZ(-11deg);
+    opacity: 0.75;
+  }
+  96%, 100% {
+    transform: translate3d(0, -125%, 0) rotateX(-55deg) rotateZ(-16deg);
+    opacity: 0;
+  }
+}
+
+@keyframes uc-seam {
+  0%, 45% { opacity: 0; }
+  55% { opacity: 0.95; }
+  86% { opacity: 1; }
+  100% { opacity: 0.25; }
+}
+
+@keyframes uc-core {
+  0%, 40% { opacity: 0; transform: translateY(-50%) scale(0.5, 0.3); }
+  48% { opacity: 0.45; transform: translateY(-50%) scale(0.85, 0.55); }
+  53% { opacity: 0.8; transform: translateY(-50%) scale(1, 0.8); }
+  66% { opacity: 1; transform: translateY(-50%) scale(1.2, 1.25); }
+  84% { opacity: 1; transform: translateY(-50%) scale(1.35, 1.5); }
+  96%, 100% { opacity: 0.4; transform: translateY(-50%) scale(1.4, 1.2); }
+}
+
+@keyframes uc-beam {
+  0%, 50% { opacity: 0; transform: translateX(-50%) scale(0.25, 0.02); }
+  56% { opacity: 0.65; transform: translateX(-50%) scale(0.45, 0.38); }
+  68% { opacity: 1; transform: translateX(-50%) scale(0.8, 0.92); }
+  85% { opacity: 1; transform: translateX(-50%) scale(1.12, 1.1); }
+  93% { opacity: 0.85; transform: translateX(-50%) scale(1.25, 1.12); }
+  100% { opacity: 0; transform: translateX(-50%) scale(1.4, 1.15); }
+}
+
+@keyframes uc-rays-spin-a {
+  0%, 48% { opacity: 0; transform: translate(-50%, -50%) rotate(0deg) scale(0.2); }
+  60% { opacity: 0.55; transform: translate(-50%, -50%) rotate(25deg) scale(0.75); }
+  82% { opacity: 0.85; transform: translate(-50%, -50%) rotate(75deg) scale(1.1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) rotate(120deg) scale(1.35); }
+}
+
+@keyframes uc-rays-spin-b {
+  0%, 50% { opacity: 0; transform: translate(-50%, -50%) rotate(0deg) scale(0.25); }
+  66% { opacity: 0.5; transform: translate(-50%, -50%) rotate(-30deg) scale(0.85); }
+  86% { opacity: 0.7; transform: translate(-50%, -50%) rotate(-60deg) scale(1.1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) rotate(-90deg) scale(1.3); }
+}
+
+@keyframes uc-mote {
+  0% { opacity: 0; transform: translate(-50%, 0) translate(0, 0) scale(1); }
+  12% { opacity: 1; }
+  70% { opacity: 0.75; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--mote-x)), var(--mote-h)) scale(0.35); }
+}
+
+@keyframes uc-floor-light {
+  0%, 24% { opacity: 0.45; transform: translateX(-50%) scale(0.9); }
+  28% { opacity: 0.95; transform: translateX(-50%) scale(1.25); }
+  50% { opacity: 0.5; transform: translateX(-50%) scale(1); }
+  78% { opacity: 1; transform: translateX(-50%) scale(1.4); }
+  100% { opacity: 0.3; transform: translateX(-50%) scale(1.5); }
+}
+
+@keyframes uc-flash {
+  0%, 23.7% { opacity: 0; }
+  24.2% { opacity: 0.38; }
+  27.5% { opacity: 0; }
+  51.5% { opacity: 0; }
+  52.6% { opacity: 1; }
+  56% { opacity: 0.1; }
+  59% { opacity: 0; }
+  86% { opacity: 0; }
+  93% { opacity: 0.85; }
+  100% { opacity: 0; }
+}
+
+@keyframes uc-fade {
+  0%, 90% { opacity: 0; }
+  97% { opacity: 0.65; }
+  100% { opacity: 0; }
+}
+
+@media (width < 993px) {
+  .uc-stage {
+    --floor-y: 26%;
+    --rig-w: min(84vw, 370px);
+  }
+  .uc-rays-a { width: 360vw; height: 360vw; }
+  .uc-rays-b { width: 280vw; height: 280vw; }
+  .uc-controls {
+    right: 1.2rem;
+    bottom: 2rem;
+    gap: 0.6rem;
+  }
+  .uc-controls button {
+    height: 3.6rem;
+    padding: 0 1.2rem;
+    font-size: 1.35rem;
+  }
+  .uc-controls button:first-child {
+    width: 3.6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uc-stage,
+  .uc-stage * {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

@@ -44,7 +44,7 @@ export default function App() {
     else if (path === "/cases") page = <CasesPage db={db} />;
     else if (path === "/inventory") page = <InventoryPage db={db} />;
     else if (path === "/rewards") page = <RewardsPage db={db} />;
-    else if (path === "/clicker") page = <ClickerPage db={db} returnCase={new URLSearchParams(query).get("case") ?? undefined} />;
+    else if (path === "/clicker") page = <ClickerPage key={route} db={db} returnCase={new URLSearchParams(query).get("case") ?? undefined} initialTab={new URLSearchParams(query).get("tab") === "quests" ? "quests" : "clicker"} />;
     else page = <UpgradePage key={route} db={db} initialItems={new URLSearchParams(query).get("items")?.split(",").filter(Boolean)} />;
   }
 
