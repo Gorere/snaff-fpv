@@ -48,9 +48,82 @@ export function preloadSounds(files: string[]) {
   }
 }
 
+let actx: AudioContext | null = null;
+/** A short, quiet mechanical tick generated with the Web Audio API (no asset). */
+function clickTick() {
+  if (!getState().sound) return;
+  try {
+    actx = actx || new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+    const ctx = actx;
+    if (ctx.state === "suspended") void ctx.resume();
+    const t = ctx.currentTime;
+    const len = 0.06;
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * len), ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 2);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = 2400;
+    filter.Q.value = 0.9;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.1, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.start(t);
+    src.stop(t + len);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** A punchy metallic hammer impact generated with the Web Audio API (no asset). */
+function hammerHit() {
+  if (!getState().sound) return;
+  try {
+    actx = actx || new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+    const ctx = actx;
+    if (ctx.state === "suspended") void ctx.resume();
+    const t = ctx.currentTime;
+    // metallic clang — bandpass-filtered noise burst
+    const len = 0.2;
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * len), ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 1.5);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = 1900;
+    bp.Q.value = 0.7;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.5, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    src.connect(bp).connect(g).connect(ctx.destination);
+    src.start(t);
+    src.stop(t + len);
+    // low thunk for weight
+    const osc = ctx.createOscillator();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(170, t);
+    osc.frequency.exponentialRampToValueAtTime(55, t + 0.16);
+    const og = ctx.createGain();
+    og.gain.setValueAtTime(0.45, t);
+    og.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    osc.connect(og).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.22);
+  } catch {
+    /* ignore */
+  }
+}
+
 export const sfx = {
   tick: () => play("Case_Roll_Tick_Slow.m4a", 0.35),
   click: () => play("UI_Notification_Receive.m4a", 0.3),
+  clickTick,
+  hammerHit,
   open: () => play("Case_Open_KeyUnlock.m4a", 0.5),
   upgradeRoll: (turbo: boolean) => play(turbo ? "Upgrade_Wheel_Roll_Fast.m4a" : "Upgrade_Wheel_Roll_Slow.m4a", 0.45),
   luckyAppear: () => play("LuckyDrop_Appear.m4a", 0.72),

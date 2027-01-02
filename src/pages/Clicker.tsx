@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { DB } from "../lib/data";
 import { fmt, fmtInt } from "../lib/data";
 import { applyQuestEvent, claimableCount } from "../lib/quests";
@@ -6,6 +6,7 @@ import { setState, useStore } from "../lib/store";
 import { sfx } from "../lib/sound";
 import { Coin, GreenButton, Price } from "../components/chrome";
 import { cn } from "../utils/cn";
+import ParticleCanvas, { type ParticleHandle } from "../components/ParticleCanvas";
 import QuestsPanel from "./Quests";
 
 export const PER_CLICK = 5;
@@ -21,7 +22,22 @@ export default function ClickerPage({ db, returnCase, initialTab = "clicker" }: 
   const [tab, setTab] = useState<Tab>(initialTab);
   const [floats, setFloats] = useState<Float[]>([]);
   const [pressed, setPressed] = useState(false);
+  const [popBalance, setPopBalance] = useState(false);
+  const [popClicks, setPopClicks] = useState(false);
   const idRef = useRef(0);
+  const particles = useRef<ParticleHandle>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
+
+  // pulse the stat tiles when their values change
+  const prevBalance = useRef(balance);
+  const prevClicks = useRef(clicks);
+  useEffect(() => {
+    if (balance !== prevBalance.current) { setPopBalance(true); const t = setTimeout(() => setPopBalance(false), 450); prevBalance.current = balance; return () => clearTimeout(t); }
+  }, [balance]);
+  useEffect(() => {
+    if (clicks !== prevClicks.current) { setPopClicks(true); const t = setTimeout(() => setPopClicks(false), 450); prevClicks.current = clicks; return () => clearTimeout(t); }
+  }, [clicks]);
+
   const click = (e: React.MouseEvent<HTMLButtonElement>) => {
     setState((s) => ({
       balance: s.balance + PER_CLICK,
@@ -29,31 +45,50 @@ export default function ClickerPage({ db, returnCase, initialTab = "clicker" }: 
       earned: s.earned + PER_CLICK,
       quests: applyQuestEvent(s.quests, { t: "click" }),
     }));
-    sfx.click();
-    const rect = e.currentTarget.getBoundingClientRect();
+    sfx.clickTick();
+    // No spark particles — keep the click clean and quiet (only the +5 float rises).
+    const pr = pageRef.current?.getBoundingClientRect();
+    const x = pr ? e.clientX - pr.left : e.clientX;
+    const y = pr ? e.clientY - pr.top : e.clientY;
     const id = ++idRef.current;
-    const x = e.detail ? e.clientX - rect.left : rect.width / 2;
-    const y = e.detail ? e.clientY - rect.top : rect.height / 2;
     setFloats((f) => [...f.slice(-25), { id, x, y }]);
-    setTimeout(() => setFloats((f) => f.filter((x) => x.id !== id)), 900);
+    setTimeout(() => setFloats((f) => f.filter((x) => x.id !== id)), 1000);
     setPressed(true);
-    setTimeout(() => setPressed(false), 80);
+    setTimeout(() => setPressed(false), 90);
   };
 
   const next = [...db.cases].sort((a, b) => a.price - b.price).find((c) => c.price > balance);
   const previousCase = returnCase ? db.caseBySlug.get(returnCase) : undefined;
   const afford = db.cases.filter((c) => c.price <= balance).length;
+  const pct = next ? Math.min(100, (balance / next.price) * 100) : 100;
 
   return (
-    <div className="animate-page-in mx-auto w-full max-w-[110rem] px-[2rem] py-[3rem]">
-      <div className="text-center">
-        <h1 className="font-oswald text-[3.2rem] font-[500] uppercase text-white max-lg:text-[2.4rem]">
-          Заработать <span className="text-[#44C987]">баланс</span>
-        </h1>
-        <p className="mt-[1rem] text-[1.5rem] text-white/50">
+    <div ref={pageRef} className="animate-page-in relative mx-auto w-full max-w-[120rem] overflow-hidden px-[2rem] py-[4rem]">
+      <div className="fx-aurora"><div className="fx-orb" /></div>
+      {/* particle canvas spans the entire page so sparks never hit a clip edge */}
+      <ParticleCanvas ref={particles} className="pointer-events-none absolute inset-0 z-20 h-full w-full" ambient coins />
+      {/* floating "+5" — page level so it renders above the particle canvas */}
+      {floats.map((f) => (
+        <span
+          key={f.id}
+          className="float-up pointer-events-none absolute z-30 flex items-center gap-[0.5rem] font-oswald text-[2.8rem] font-[700] text-[#6ef0ad]"
+          style={{ left: f.x, top: f.y, textShadow: "0 0 1rem rgba(110,240,173,0.7)" }}
+        >
+          +{PER_CLICK}
+          <Coin className="h-[2.2rem] w-[2.2rem]" />
+        </span>
+      ))}
+
+      <div className="relative z-10 text-center">
+        <div className="fx-hero-sheen inline-block">
+          <h1 className="font-oswald text-[4rem] font-[500] uppercase leading-[1] text-white max-lg:text-[2.8rem]">
+            Заработать <span className="text-[#6ef0ad]" style={{ textShadow: "0 0 2rem rgba(110,240,173,0.6)" }}>баланс</span>
+          </h1>
+        </div>
+        <p className="mx-auto mt-[1.2rem] max-w-[60rem] text-[1.5rem] leading-[1.5] text-white/50">
           Кликай по монете — каждый клик даёт ровно {PER_CLICK} ₽ — или выполняй задания за дополнительные награды.
         </p>
-        <div className="mx-auto mt-[2rem] flex w-fit gap-[0.2rem] rounded-[0.2rem] bg-black/35 p-[0.3rem]" role="tablist" aria-label="Способы заработка">
+        <div className="mx-auto mt-[2.4rem] flex w-fit gap-[0.3rem] rounded-[0.4rem] fx-glass p-[0.4rem]" role="tablist" aria-label="Способы заработка">
           {([["clicker", "Кликер"], ["quests", "Задания"]] as const).map(([id, label]) => (
             <button
               key={id}
@@ -63,13 +98,15 @@ export default function ClickerPage({ db, returnCase, initialTab = "clicker" }: 
               data-testid={`earn-tab-${id}`}
               onClick={() => setTab(id)}
               className={cn(
-                "relative flex h-[4.2rem] min-w-[16rem] items-center justify-center gap-[0.8rem] rounded-[0.2rem] px-[2rem] font-oswald text-[1.6rem] uppercase transition-colors",
-                tab === id ? "bg-[#13432C] text-[#44C987] shadow-[inset_0_0_1.2rem_rgba(68,201,135,0.35)]" : "text-white/60 hover:bg-white/5 hover:text-white"
+                "fx-shine relative flex h-[4.6rem] min-w-[17rem] items-center justify-center gap-[0.8rem] rounded-[0.3rem] px-[2.2rem] font-oswald text-[1.7rem] uppercase transition-all duration-300",
+                tab === id
+                  ? "bg-gradient-to-b from-[#1a5a3d] to-[#0f3a27] text-[#9af5c6] shadow-[inset_0_0_1.5rem_rgba(68,201,135,0.4),0_0_2.5rem_rgba(68,201,135,0.3)]"
+                  : "text-white/55 hover:bg-white/5 hover:text-white"
               )}
             >
               {label}
               {id === "quests" && ready > 0 && (
-                <span className="grid h-[2.2rem] min-w-[2.2rem] place-items-center rounded-full bg-[#44C987] px-[0.5rem] font-sofia text-[1.2rem] font-bold text-[#06221a]" data-testid="quests-ready-badge">{ready}</span>
+                <span className="grid h-[2.2rem] min-w-[2.2rem] animate-[winPop_0.5s_ease] place-items-center rounded-full bg-[#44c987] px-[0.5rem] font-sofia text-[1.2rem] font-bold text-[#06221a] shadow-[0_0_1rem_rgba(68,201,135,0.6)]" data-testid="quests-ready-badge">{ready}</span>
               )}
             </button>
           ))}
@@ -78,76 +115,110 @@ export default function ClickerPage({ db, returnCase, initialTab = "clicker" }: 
 
       {tab === "quests" && <QuestsPanel />}
 
-      <div className={cn("mt-[3rem] grid items-center gap-[2rem] lg:grid-cols-[1fr_auto_1fr]", tab !== "clicker" && "hidden")}>
-        <div className="order-2 grid grid-cols-2 gap-[1rem] lg:order-1 lg:grid-cols-1">
-          <Stat label="Баланс" value={<Price value={balance} className="text-[2.2rem] text-white" coin="h-[2rem] w-[2rem]" />} />
-          <Stat label="Кликов" value={<span className="font-sofia text-[2.2rem] font-bold text-white">{fmtInt(clicks)}</span>} />
-          <Stat label="Заработано всего" value={<Price value={earned} className="text-[2.2rem] text-[#44C987]" coin="h-[2rem] w-[2rem]" />} />
-          <Stat label="За клик" value={<Price value={PER_CLICK} className="text-[2.2rem] text-white" coin="h-[2rem] w-[2rem]" />} />
+      <div className={cn("relative z-10 mt-[4rem] grid items-center gap-[2.4rem] lg:grid-cols-[1fr_auto_1fr]", tab !== "clicker" && "hidden")}>
+        {/* stats — fx-rise lives on the wrapper, fx-pop on the inner card, so the
+            pop pulse never restarts the entrance animation (which was making the
+            tiles flash invisible on every click). */}
+        <div className="order-2 grid grid-cols-2 gap-[1.2rem] lg:order-1 lg:grid-cols-1">
+          <div className="fx-rise" style={{ animationDelay: "0.05s" }}>
+            <Stat label="Баланс" pop={popBalance} value={<Price value={balance} className="text-[2.4rem] text-white" coin="h-[2.2rem] w-[2.2rem]" />} />
+          </div>
+          <div className="fx-rise" style={{ animationDelay: "0.15s" }}>
+            <Stat label="Кликов" pop={popClicks} value={<span className="font-sofia text-[2.4rem] font-bold text-white">{fmtInt(clicks)}</span>} />
+          </div>
+          <div className="fx-rise" style={{ animationDelay: "0.25s" }}>
+            <Stat label="Заработано всего" value={<Price value={earned} className="text-[2.4rem] text-[#6ef0ad]" coin="h-[2.2rem] w-[2.2rem]" />} />
+          </div>
+          <div className="fx-rise" style={{ animationDelay: "0.35s" }}>
+            <Stat label="За клик" value={<Price value={PER_CLICK} className="text-[2.4rem] text-white" coin="h-[2.2rem] w-[2.2rem]" />} />
+          </div>
         </div>
 
-        <div className="order-1 flex justify-center lg:order-2">
+        {/* coin */}
+        <div className="fx-coin-stage relative order-1 flex h-[34rem] w-[34rem] max-w-full justify-center lg:order-2">
           <button
             type="button"
             aria-label={`Получить ${PER_CLICK} ₽`}
             onClick={click}
             onContextMenu={(e) => e.preventDefault()}
-            className="relative grid aspect-square w-[30rem] max-w-full touch-manipulation select-none place-items-center rounded-full"
+            className="relative grid aspect-square w-full touch-manipulation select-none place-items-center rounded-full"
             style={{ WebkitTapHighlightColor: "transparent" }}
           >
-            <div className="pointer-events-none absolute inset-0 animate-[glowPulse_3s_ease-in-out_infinite] rounded-full bg-[#44C987]/15 blur-3xl" />
-            <div className="pointer-events-none relative w-[87%] transition-transform duration-75" style={{ transform: pressed ? "scale(.92)" : "scale(1)" }}>
-              <svg viewBox="0 0 200 200" className="aspect-square w-full drop-shadow-[0_20px_40px_rgba(68,201,135,.35)]" aria-hidden="true">
+            <div className="fx-coin-glow pointer-events-none absolute inset-[-30%] rounded-full" />
+            <div className={cn("fx-coin-ring pointer-events-none absolute rounded-full", pressed && "fast")} />
+            <div className="fx-coin-ring-2 pointer-events-none absolute rounded-full" />
+            <div
+              className="pointer-events-none relative w-[80%] transition-transform duration-100 ease-out"
+              style={{ transform: pressed ? "scale(.9)" : "scale(1)", filter: pressed ? "brightness(1.2)" : "none" }}
+            >
+              <svg viewBox="0 0 24 24" shapeRendering="geometricPrecision" className="aspect-square w-full drop-shadow-[0_1.2rem_2.6rem_rgba(0,0,0,.5)]" aria-hidden="true">
                 <defs>
-                  <linearGradient id="cg" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0" stopColor="#6ef0ad" />
-                    <stop offset=".55" stopColor="#44C987" />
-                    <stop offset="1" stopColor="#1f7a4c" />
+                  {/* dark polished emerald metal */}
+                  <radialGradient id="coinFace" cx="36%" cy="26%" r="92%">
+                    <stop offset="0" stopColor="#2c6b48" />
+                    <stop offset=".4" stopColor="#1a4a30" />
+                    <stop offset=".75" stopColor="#0e2e1c" />
+                    <stop offset="1" stopColor="#06170e" />
+                  </radialGradient>
+                  {/* raised rim bevel — subtle, darker */}
+                  <linearGradient id="coinRim" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#3a8056" />
+                    <stop offset=".5" stopColor="#1d5234" />
+                    <stop offset="1" stopColor="#082014" />
                   </linearGradient>
+                  {/* soft specular highlight */}
+                  <radialGradient id="coinSpec" cx="33%" cy="21%" r="36%">
+                    <stop offset="0" stopColor="#6ef0ad" stopOpacity=".22" />
+                    <stop offset="1" stopColor="#6ef0ad" stopOpacity="0" />
+                  </radialGradient>
+                  {/* mask: show the hex, cut out the ₽ glyph (scaled 0.5× to center) */}
+                  <mask id="coinCut">
+                    <path d="M11.505 1.29a1 1 0 0 1 .999 0l8.527 4.924a1 1 0 0 1 .5.866v9.845a1 1 0 0 1-.5.866l-8.527 4.923a1 1 0 0 1-1 0l-8.526-4.923a1 1 0 0 1-.5-.866V7.08a1 1 0 0 1 .5-.866z" fill="#fff" />
+                    <g transform="translate(12 12) scale(0.5) translate(-12 -12)" fill="#000">
+                      <path d="M5.705 5.631a.3.3 0 0 0 .028.17c.348.625.8 1.201 1.23 1.771.45.595.441.871 1.21 1.06q-.286.251-.532.538c-.244-.33-.785-.59-1.174-.723-.77-.264-1.67-.876-2.494-.853.09.233.197.44.394.6.79.65 1.56 1.304 2.361 1.94.434.345.888.377 1.323.624.343.196 1.058 1.152 1.205 1.527.18.474.137 1.04.245 1.526.101.456.085 1.055.193 1.49.474 1.897 1.918 3.59 3.61 4.53.63.351 1.18-.846.675-1.25-.944-.76-1.743-1.374-2.273-2.497-.395-.92-.458-1.717-.627-2.693-.064-.367-.072-.741-.198-1.098-.184-.52-.579-.946-.83-1.428.226-.344.356-.288.748-.186 1.352.351 2.728-.146 4.087-.179 1.335-.02 2.478.681 3.587 1.329.497.29.891.613 1.361.08l.013-.017a.84.84 0 0 0 .189-.341c-.163-.569-.697-.795-1.142-1.11-.427-.3-.861-.589-1.319-.84-.564-.35-1.12-.459-1.777-.488-.427-.019-.836-.066-1.275-.056-1.237.03-2.503.166-3.737.056a2.6 2.6 0 0 1-.856-.255c-.529-.283-.745-.913-1.153-1.314-.35-.344-.855-.658-1.268-.942-.454-.312-.942-.693-1.436-.927-.126-.06-.233-.054-.367-.044" />
+                    </g>
+                  </mask>
                 </defs>
-                <path d="M100 8l79.7 46v92L100 192l-79.7-46V54z" fill="url(#cg)" stroke="#9af5c6" strokeWidth="3" />
-                <path d="M100 34l57 33v66l-57 33-57-33V67z" fill="#0f2e26" opacity=".45" />
-                <path d="M100 34l57 33v66l-57 33-57-33V67z" fill="none" stroke="#bff8da" strokeOpacity=".4" strokeWidth="2" />
-                <text x="100" y="124" textAnchor="middle" fontSize="72" fontWeight="900" fill="#fff" fontFamily="Oswald, sans-serif">
-                  ₽
-                </text>
+
+                {/* dark recessed backing revealed through the ₽ cut-out */}
+                <path d="M11.505 1.29a1 1 0 0 1 .999 0l8.527 4.924a1 1 0 0 1 .5.866v9.845a1 1 0 0 1-.5.866l-8.527 4.923a1 1 0 0 1-1 0l-8.526-4.923a1 1 0 0 1-.5-.866V7.08a1 1 0 0 1 .5-.866z" fill="#04140b" />
+                {/* polished metal face with the ₽ engraved (masked) */}
+                <path d="M11.505 1.29a1 1 0 0 1 .999 0l8.527 4.924a1 1 0 0 1 .5.866v9.845a1 1 0 0 1-.5.866l-8.527 4.923a1 1 0 0 1-1 0l-8.526-4.923a1 1 0 0 1-.5-.866V7.08a1 1 0 0 1 .5-.866z" fill="url(#coinFace)" mask="url(#coinCut)" />
+                {/* soft specular sheen */}
+                <ellipse cx="8.6" cy="6.6" rx="5.4" ry="3.6" fill="url(#coinSpec)" />
+                {/* single clean rim stroke */}
+                <path d="M11.505 1.29a1 1 0 0 1 .999 0l8.527 4.924a1 1 0 0 1 .5.866v9.845a1 1 0 0 1-.5.866l-8.527 4.923a1 1 0 0 1-1 0l-8.526-4.923a1 1 0 0 1-.5-.866V7.08a1 1 0 0 1 .5-.866z" fill="none" stroke="url(#coinRim)" strokeWidth="0.6" />
               </svg>
             </div>
-            {floats.map((f) => (
-              <span
-                key={f.id}
-                className="float-up pointer-events-none absolute flex items-center gap-[0.5rem] font-oswald text-[2.4rem] font-[600] text-[#44C987]"
-                style={{ left: f.x, top: f.y }}
-              >
-                +{PER_CLICK}
-                <Coin className="h-[2rem] w-[2rem]" />
-              </span>
-            ))}
           </button>
         </div>
 
-        <div className="order-3 flex flex-col gap-[1rem]">
+        {/* goals */}
+        <div className="order-3 flex flex-col gap-[1.2rem]">
           {next && (
-            <a href={`#/case/${next.slug}`} className="flex items-center gap-[1.2rem] rounded-[0.2rem] border border-white/5 bg-black/25 p-[1.2rem] hover:bg-white/[0.04]">
-              <img src={next.image} alt="" className="h-[6rem] w-[6rem] object-contain" />
+            <a href={`#/case/${next.slug}`} className="fx-card fx-rise fx-glass flex items-center gap-[1.4rem] rounded-[0.4rem] p-[1.6rem]" style={{ animationDelay: "0.1s" }}>
+              <div className="relative">
+                <div className="absolute inset-0 rounded-[0.3rem] bg-[#44c987]/20 blur-xl" />
+                <img src={next.image} alt="" className="relative h-[6.5rem] w-[6.5rem] object-contain" />
+              </div>
               <div className="min-w-0 flex-1">
-                <div className="text-[1.2rem] text-white/40">Следующая цель</div>
-                <div className="truncate font-oswald text-[1.6rem] font-[500] uppercase text-white">{next.title}</div>
-                <div className="mt-[0.5rem] h-[0.6rem] overflow-hidden rounded-full bg-white/5">
-                  <div className="h-full bg-[#44C987]" style={{ width: `${Math.min(100, (balance / next.price) * 100)}%` }} />
+                <div className="text-[1.2rem] uppercase tracking-wider text-white/40">Следующая цель</div>
+                <div className="truncate font-oswald text-[1.7rem] font-[500] uppercase text-white">{next.title}</div>
+                <div className="fx-bar mt-[0.7rem] h-[0.7rem] overflow-hidden rounded-full bg-white/8" style={{ ["--bar-color" as string]: "#44c987" }}>
+                  <div className="fx-bar-fill h-full bg-gradient-to-r from-[#2a8a55] to-[#6ef0ad]" style={{ width: `${pct}%` }} />
                 </div>
-                <div className="mt-[0.4rem] text-[1.1rem] text-white/40">
+                <div className="mt-[0.5rem] text-[1.1rem] text-white/40">
                   ещё {fmtInt(Math.ceil((next.price - balance) / PER_CLICK))} кликов · {fmt(next.price)} ₽
                 </div>
               </div>
             </a>
           )}
-          <div className="rounded-[0.2rem] border border-white/5 bg-black/25 p-[1.5rem]">
-            <div className="text-[1.2rem] text-white/40">Доступно кейсов</div>
-            <div className="font-sofia text-[2.2rem] font-bold text-white">
-              {afford} <span className="text-[1.5rem] text-white/30">/ {db.cases.length}</span>
+          <div className="fx-card fx-rise fx-glass rounded-[0.4rem] p-[1.8rem]" style={{ animationDelay: "0.2s" }}>
+            <div className="text-[1.2rem] uppercase tracking-wider text-white/40">Доступно кейсов</div>
+            <div className="mt-[0.2rem] font-sofia text-[2.4rem] font-bold text-white">
+              {afford} <span className="text-[1.6rem] text-white/30">/ {db.cases.length}</span>
             </div>
-            <GreenButton onClick={() => (window.location.hash = previousCase ? `/case/${previousCase.slug}` : "/cases")} className="mt-[1.2rem] h-[4.6rem] w-full text-[1.5rem]">
+            <GreenButton onClick={() => (window.location.hash = previousCase ? `/case/${previousCase.slug}` : "/cases")} className="fx-shine mt-[1.4rem] h-[5rem] w-full text-[1.6rem]">
               {previousCase ? "Вернуться к кейсу" : "Открывать кейсы"}
             </GreenButton>
           </div>
@@ -157,11 +228,11 @@ export default function ClickerPage({ db, returnCase, initialTab = "clicker" }: 
   );
 }
 
-function Stat({ label, value }: { label: string; value: React.ReactNode }) {
+function Stat({ label, value, pop }: { label: string; value: React.ReactNode; pop?: boolean }) {
   return (
-    <div className="rounded-[0.2rem] border border-white/5 bg-black/25 p-[1.5rem]">
+    <div className={cn("fx-card fx-glass rounded-[0.4rem] p-[1.6rem]", pop && "fx-pop")}>
       <div className="text-[1.2rem] uppercase tracking-wider text-white/40">{label}</div>
-      <div className="mt-[0.4rem]">{value}</div>
+      <div className="mt-[0.5rem]">{value}</div>
     </div>
   );
 }

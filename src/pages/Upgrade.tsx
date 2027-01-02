@@ -5,10 +5,10 @@ import { preloadLuckyDropAssets } from "../components/LuckyDrop";
 import MysteryScene, { SmokeVideo } from "../components/MysteryScene";
 import UpgradeWinReveal from "../components/UpgradeWinReveal";
 import type { WinRevealData } from "../components/UpgradeWinReveal";
-import Wheel, { WheelControls, wheelLandingAngle } from "../components/wheel";
+import Wheel, { WheelControls, wheelLandingAngle, wheelSweep } from "../components/wheel";
 import type { DB, Item, Preset } from "../lib/data";
 import { MYSTERY_MAX, MYSTERY_MIN, PRESETS, fmt, fmtInt, itemArtScale, parseName, presetTarget, rollMystery, rollSuperDrop, targetLocked, upgradeChance } from "../lib/data";
-import { rightAltHeld } from "../lib/secret";
+import { rightAltHeld, rightCtrlHeld } from "../lib/secret";
 import { preloadSounds, sfx } from "../lib/sound";
 import { getState, newInventoryItems, pushDrop, setState, settlePending, useStore } from "../lib/store";
 
@@ -155,6 +155,8 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
   const [sceneKey, setSceneKey] = useState(0);
   const [sceneTick, setSceneTick] = useState(0);
   const [faq, setFaq] = useState(false);
+  const [hammerPhase, setHammerPhase] = useState<"idle" | "windup" | "strike">("idle");
+  const [hammerAngle, setHammerAngle] = useState(180);
   const timer = useRef<number | null>(null);
   const spinSeq = useRef(0);
   const stopSound = useRef<() => void>(() => {});
@@ -234,6 +236,8 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
     setRound(null);
     setWinReveal(null);
     setDuration(0);
+    setHammerPhase("idle");
+    setHammerAngle(180);
   }
 
   /** Filters the list to the preset's price window and selects the item closest to its chance. */
@@ -384,8 +388,14 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
 
     if (!target || chance === null) return;
     const betTarget = target;
-    const won = secret || Math.random() * 100 < chance;
-    const superDrop = rollSuperDrop(db, betTarget, chance, won, secret);
+    // Hidden: started with the right Alt held, a regular upgrade always hits the golden zone.
+    // Hidden test: right Ctrl held forces the "hammer rescue" — a losing spin is knocked
+    // back into the winning zone by a hammer. Naturally this rescue happens on ~5% of losses.
+    const hammerForced = rightCtrlHeld(event);
+    let won = secret || Math.random() * 100 < chance;
+    const hammer = !won && (hammerForced || Math.random() < 0.05);
+    if (hammer) won = true;
+    const superDrop = hammer ? { shown: false, won: false } : rollSuperDrop(db, betTarget, chance, won, secret);
     const prize = superDrop.won && superDrop.item ? superDrop.item : betTarget;
     if (superDrop.won) preloadItemImage(prize);
     const roundId = spinSeq.current + 1;
@@ -402,33 +412,22 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
       },
     });
 
-    const time = reduced ? 250 : turbo ? TURBO_MS : SPIN_MS;
-    const landing = wheelLandingAngle({
-      chance,
-      won,
-      superDropShown: superDrop.shown,
-      superDropWon: superDrop.won,
-    });
+    const lowChance = chance < 15;
 
     setWinReveal(null);
     setRound({ id: roundId, chance, won, superDropShown: superDrop.shown, superDropWon: superDrop.won });
     setSpinning(true);
-    setDuration(time);
-    setRotation((prev) => {
-      const cur = ((prev % 360) + 360) % 360;
-      const delta = ((landing - cur) % 360 + 360) % 360;
-      return prev + (turbo ? 3 : 6) * 360 + delta;
-    });
+    setHammerPhase("idle");
 
-    stopSound.current = sfx.upgradeRoll(turbo);
-    if (superDrop.shown) sfx.luckyAppear();
-
-    timer.current = window.setTimeout(() => {
+    // Shared settlement that runs once the wheel has finished (normal spin or hammer knock-back).
+    const settleSpin = () => {
       timer.current = null;
       stopSound.current();
       setSelected([]);
       setBalStake(0);
       setSpinning(false);
+      setHammerPhase("idle");
+      setHammerAngle(180);
 
       if (!won) {
         settlePending();
@@ -437,7 +436,6 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
         return;
       }
 
-      const lowChance = chance < 15;
       if (!superDrop.won || !superDrop.item) {
         settlePending();
         setAutoTarget(true);
@@ -493,7 +491,73 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
         targetItem: betTarget,
         rouletteItems: rouletteList,
       });
-    }, time + 50);
+    };
+
+    if (hammer) {
+      // Hammer rescue: the arrow clearly overshoots the winning zone, then a
+      // hammer winds up, strikes, and knocks the pointer back into the zone.
+      const sweep = wheelSweep(chance);
+      const halfWin = sweep / 2;
+      const overshoot = 4 + Math.random() * 5;
+      const loseAngle = 180 + halfWin + overshoot; // just past the zone edge — a clear near-miss
+      const winAngle = 180 + (Math.random() - 0.5) * Math.min(sweep * 0.6, 40); // safely inside the zone
+      setHammerAngle(loseAngle);
+
+      // Phase 1 uses the SAME duration as a normal spin so the arrow speed is
+      // indistinguishable from a regular roll — the hammer only adds time after.
+      const phase1Ms = reduced ? 250 : turbo ? TURBO_MS : SPIN_MS;
+      const windupMs = reduced ? 80 : 420;
+      const strikeMs = reduced ? 60 : 720;
+
+      // Phase 1: spin clockwise to the overshoot position (looks like a loss).
+      setDuration(phase1Ms);
+      setRotation((prev) => {
+        const cur = ((prev % 360) + 360) % 360;
+        const delta = ((loseAngle - cur) % 360 + 360) % 360;
+        return prev + (turbo ? 3 : 6) * 360 + delta;
+      });
+      stopSound.current = sfx.upgradeRoll(turbo);
+
+      const strike = () => {
+        setHammerPhase("strike");
+        sfx.hammerHit();
+        // Knock the pointer counterclockwise (backward) into the winning zone.
+        setDuration(strikeMs);
+        setRotation((prev) => {
+          const cur = ((prev % 360) + 360) % 360;
+          let ccw = ((cur - winAngle) % 360 + 360) % 360;
+          if (ccw <= 0) ccw = 360;
+          return prev - ccw;
+        });
+        timer.current = window.setTimeout(settleSpin, strikeMs + 80);
+      };
+
+      timer.current = window.setTimeout(() => {
+        setHammerPhase("windup");
+        timer.current = window.setTimeout(strike, windupMs);
+      }, phase1Ms);
+      return;
+    }
+
+    // Normal single-phase spin.
+    const time = reduced ? 250 : turbo ? TURBO_MS : SPIN_MS;
+    const landing = wheelLandingAngle({
+      chance,
+      won,
+      superDropShown: superDrop.shown,
+      superDropWon: superDrop.won,
+    });
+    setDuration(time);
+    setRotation((prev) => {
+      const cur = ((prev % 360) + 360) % 360;
+      const delta = ((landing - cur) % 360 + 360) % 360;
+      return prev + (turbo ? 3 : 6) * 360 + delta;
+    });
+
+    stopSound.current = sfx.upgradeRoll(turbo);
+    if (superDrop.shown) sfx.luckyAppear();
+
+    timer.current = window.setTimeout(settleSpin, time + 50);
   }
 
   const hint = mystery || !target || round ? "" : stake <= 0 ? "Добавьте предметы или баланс." : locked ? "Шанс апгрейда должен быть от 1% до 80%." : "";
@@ -533,6 +597,8 @@ export default function UpgradePage({ db, initialItems = [] }: { db: DB; initial
             luckyShown={!!round?.superDropShown}
             luckyKey={round?.id ?? 0}
             turbo={turbo}
+            hammer={hammerPhase}
+            hammerAngle={hammerAngle}
           />
         </div>
         <WheelControls spinning={busy} mystery={mystery} />

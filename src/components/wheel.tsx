@@ -1,4 +1,5 @@
 import { useId } from "react";
+import type { CSSProperties } from "react";
 import { setState, useStore } from "../lib/store";
 import LuckyDrop from "./LuckyDrop";
 import { SmokeVideo } from "./MysteryScene";
@@ -96,6 +97,8 @@ export default function Wheel({
   luckyShown = false,
   luckyKey = 0,
   turbo = false,
+  hammer = "idle",
+  hammerAngle = 180,
 }: {
   chance: number | null;
   rotation: number;
@@ -106,6 +109,8 @@ export default function Wheel({
   luckyShown?: boolean;
   luckyKey?: number;
   turbo?: boolean;
+  hammer?: "idle" | "windup" | "strike";
+  hammerAngle?: number;
 }) {
   const gradient = useId();
   const texture = useId();
@@ -125,6 +130,7 @@ export default function Wheel({
       data-mode={mystery ? "mystery" : undefined}
       data-result={mystery || result === null ? undefined : result ? "won" : "lost"}
       data-lucky={showLucky ? "true" : undefined}
+      data-hammer={hammer !== "idle" ? hammer : undefined}
     >
       <div className="wheel-disc" aria-hidden="true" />
       <div className="wheel-core" aria-hidden="true">
@@ -209,6 +215,21 @@ export default function Wheel({
             aria-hidden="true"
           >
             <img src={`${ART}spinner-arrow.webp`} alt="" draggable={false} />
+          </div>
+          <div
+            className={`wheel-hammer${hammer !== "idle" ? ` wheel-hammer-${hammer}` : ""}`}
+            aria-hidden="true"
+            data-testid="upgrade-hammer"
+            style={{ "--arm-rot": `${hammerAngle}deg` } as CSSProperties}
+          >
+            <div className="wheel-hammer-arm">
+              <img
+                src="/cdn/fa/icons/general/hammer.png"
+                alt=""
+                draggable={false}
+                className="wheel-hammer-img"
+              />
+            </div>
           </div>
           <div className="wheel-readout" data-testid="upgrade-spinner-chance-value" aria-live="polite">
             <strong>{percent.toFixed(2)}%</strong>

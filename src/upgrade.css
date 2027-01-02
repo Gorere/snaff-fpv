@@ -278,6 +278,79 @@
 .wheel-ticks span:nth-child(3) { top: 50%; right: 11.5%; transform: translateY(-50%); }
 .wheel-ticks span:nth-child(4) { bottom: 12%; left: 50%; transform: translateX(-50%); }
 
+/* ---- hammer rescue animation ----------------------------------------- *
+ * The container rotates to the arrow's angle (same as the pointer), so the
+ * hammer is always positioned over the arrow tip — just like the pointer, no
+ * art flip. The arm pivots at the grip (top): windup raises the head to the
+ * side, strike swings it straight down onto the arrow. Because windup/strike
+ * run in the container's local frame, the swing direction is identical at
+ * every angle — the head always comes down onto the arrow. */
+.wheel-hammer {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  transform: rotate(var(--arm-rot, 180deg));
+  transform-origin: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.wheel-hammer-windup,
+.wheel-hammer-strike { opacity: 1; }
+.wheel-hammer-arm {
+  position: absolute;
+  top: -12%;
+  left: 50%;
+  width: 23%;
+  aspect-ratio: 1 / 1;
+  transform: translateX(calc(-50% - 16%)) rotate(-112deg) scale(0.18);
+  transform-origin: 54% 20%;        /* pivot at the grip (lands here after the 136° image rotation) */
+  transition: transform 0.4s ease;
+  filter: drop-shadow(0 0.6rem 0.9rem rgba(0, 0, 0, 0.6));
+}
+.wheel-hammer-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  /* icon ships head-up-right / grip-down-left; rotate so the head points
+     straight down onto the arrow and the grip sits at the pivot */
+  transform: rotate(136deg);
+}
+.wheel-hammer-windup > .wheel-hammer-arm {
+  transform: translateX(calc(-50% - 16%)) rotate(-112deg) scale(1);   /* head raised up to the left (windup) */
+  transition: transform 0.42s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.wheel-hammer-strike > .wheel-hammer-arm {
+  transform: translateX(calc(-50% - 16%)) rotate(10deg) scale(1);   /* head swings left-to-right down onto the arrow */
+  transition: transform 0.1s cubic-bezier(0.5, 0, 0.85, 0.35);
+}
+/* bright impact pulse over the wheel + shake */
+.upgrade-wheel[data-hammer="strike"]::after {
+  position: absolute;
+  inset: 0;
+  z-index: 35;
+  background: radial-gradient(circle at 50% 18%, rgba(255, 255, 255, 0.9), rgba(255, 211, 107, 0.45) 28%, transparent 60%);
+  content: "";
+  pointer-events: none;
+  animation: wheelHammerFlash 0.4s ease-out;
+}
+@keyframes wheelHammerFlash {
+  0% { opacity: 0; }
+  18% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.upgrade-wheel[data-hammer="strike"] {
+  animation: wheelHammerShake 0.34s ease-out;
+}
+@keyframes wheelHammerShake {
+  0%, 100% { translate: 0 0; }
+  18% { translate: 0.5rem 0.3rem; }
+  40% { translate: -0.45rem -0.2rem; }
+  62% { translate: 0.3rem 0.2rem; }
+  82% { translate: -0.2rem 0; }
+}
+
 .upgrade-action { position: relative; min-width: 0; }
 .upgrade-spin-button { width: 100%; height: 100%; border-radius: 0.3rem; font-size: 2.3rem; }
 .upgrade-action small { position: absolute; top: calc(100% + 0.25rem); inset-inline: 0; color: #fff; font-size: 1.25rem; line-height: 1.15; text-align: center; text-shadow: 0 1px 4px #000a; }
@@ -406,7 +479,15 @@
 }
 .upgrade-item:focus-visible { outline-offset: -2px; }
 .upgrade-item:disabled { opacity: 0.55; }
-.upgrade-item-image { width: min(100%, 16.4rem); height: 12.289rem; max-height: 100%; object-fit: contain; transform: scale(var(--art-scale, 1)); pointer-events: none; }
+.upgrade-item-image {
+  width: min(100%, 13rem);
+  height: 10.4rem;
+  max-height: 100%;
+  object-fit: contain;
+  transform: scale(var(--art-scale, 1));
+  transform-origin: center center;
+  pointer-events: none;
+}
 .upgrade-item-price { position: absolute; inset: 0.3rem 0.5rem auto auto; display: flex; flex-direction: column; align-items: flex-end; gap: 0.1rem; font-size: 1.4rem; line-height: 1.2; }
 .upgrade-item-price strong { display: flex; align-items: center; gap: 0.2rem; font-variant-numeric: tabular-nums; }
 .upgrade-item-price small { color: #fffc; font-size: 1.2rem; font-weight: 600; }
@@ -418,7 +499,7 @@
 .upgrade-item[data-variant="stack"] { height: 13.222rem; }
 .upgrade-item[data-variant="stack"]::after { height: 0.6rem; }
 .upgrade-item[data-variant="featured"] { height: 100%; border: 0; }
-.upgrade-item[data-variant="featured"] .upgrade-item-image { width: 100%; height: 100%; }
+.upgrade-item[data-variant="featured"] .upgrade-item-image { width: 80%; height: 80%; max-height: 80%; }
 .upgrade-item[data-variant="featured"]::after { height: 1.2rem; }
 .upgrade-item[data-variant="featured"] .upgrade-item-price { inset: 1rem 1rem auto auto; font-size: 2.2rem; }
 .upgrade-item[data-variant="featured"] .upgrade-item-price small { font-size: 1.4rem; }
@@ -471,7 +552,7 @@
   .upgrade-empty-action { height: 3.6rem; font-size: 1.2rem; }
   .upgrade-empty-action img { width: 2rem; height: 2rem; }
   .upgrade-item { height: 9rem; }
-  .upgrade-item-image { width: 7.7rem; height: 6.8rem; }
+  .upgrade-item-image { width: min(100%, 8rem); height: 6.6rem; }
   .upgrade-item-name, .upgrade-item-price { font-size: 1rem; line-height: 1.2rem; }
   .upgrade-item-name { bottom: 0.5rem; }
   .upgrade-item-price { top: 0.5rem; }

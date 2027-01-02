@@ -193,7 +193,7 @@
   background: linear-gradient(180deg, #454645, #939393);
   box-shadow: 0 0.2rem 0.6rem rgba(0, 0, 0, 0.15);
 }
-.case-grid-image img { width: 16.7rem; height: 12.989rem; max-width: 100%; object-fit: contain; }
+.case-grid-image img { width: 16.7rem; height: 12.989rem; max-width: 100%; object-fit: contain; transform: scale(1.12); transform-origin: center center; }
 .case-grid-image::after { position: absolute; inset: auto 0 0; height: 0.4rem; background: var(--rarity); content: ""; }
 .case-grid-text { display: flex; width: 100%; min-width: 0; flex-direction: column; font-size: 1.4rem; font-weight: 700; line-height: 1.7rem; }
 .case-grid-text span { min-height: 1.7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -210,7 +210,7 @@
 .case-card:hover { opacity: 0.9; }
 .case-card-body { display: flex; height: 26rem; width: 100%; flex-direction: column; align-items: center; gap: 1rem; border-radius: 0.1rem; background: rgba(0, 0, 0, 0.2); }
 .case-card-image { display: flex; width: 100%; height: 18.8rem; flex: none; align-items: center; justify-content: center; overflow: hidden; border: 0.1rem solid rgba(0, 0, 0, 0.1); background: linear-gradient(180deg, #454645, #939393); }
-.case-card-image img { width: 24.307rem; height: 18.8rem; object-fit: contain; }
+.case-card-image img { width: 24.307rem; height: 18.8rem; object-fit: contain; transform: scale(1.12); transform-origin: center center; }
 .case-card-info { display: flex; width: 100%; min-width: 0; flex-direction: column; align-items: flex-start; gap: 1rem; padding: 0 1.5rem 1.5rem; }
 .case-card-title { width: 100%; overflow: hidden; font-size: 1.6rem; font-weight: 500; line-height: 1; text-overflow: ellipsis; white-space: nowrap; }
 .case-card-price { display: flex; align-items: center; gap: 0.3rem; font-family: var(--font-oswald); font-size: 1.6rem; line-height: 1; text-transform: uppercase; }

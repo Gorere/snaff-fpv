@@ -27,7 +27,6 @@ export default function RewardsPage({ db }: { db: DB }) {
       seed = (seed * 9301 + 49297) % 233280;
       return seed / 233280;
     };
-    // набор недели: 2 дешёвых, 2 средних, 1 дорогой, 1 нож/перчатки
     const cheap = db.allItems.filter((i) => i.price >= 50 && i.price < 500);
     const mid = db.allItems.filter((i) => i.price >= 500 && i.price < 5000);
     const high = db.allItems.filter((i) => i.price >= 5000 && i.price < 30000);
@@ -58,56 +57,67 @@ export default function RewardsPage({ db }: { db: DB }) {
   const left = onCooldown ? COOLDOWN - (now - lastClaim) : 0;
   const hours = Math.floor(left / 3600000);
   const mins = Math.floor((left % 3600000) / 60000);
+  const clickPct = Math.min(100, (clicks / NEED_CLICKS) * 100);
 
   return (
-    <div className="animate-page-in mx-auto w-full max-w-[136rem] px-[2rem] py-[2rem] max-lg:px-[1rem]">
-      <div
-        className="relative overflow-hidden rounded-[0.2rem] border border-white/5 bg-cover bg-center p-[3rem] max-lg:p-[2rem]"
-        style={{ backgroundImage: "url(/cdn/fa/images/weeklyDrop/bg.webp)" }}
-      >
-        <div className="absolute inset-0 bg-black/55" />
-        <div className="relative">
-          <div className="font-oswald text-[3rem] font-[500] uppercase text-white max-lg:text-[2.2rem]">Еженедельный дроп</div>
-          <p className="mt-[0.8rem] max-w-[70rem] font-sofia text-[1.5rem] text-[#FFDBB9]">
+    <div className="animate-page-in relative mx-auto w-full max-w-[136rem] overflow-hidden px-[2rem] py-[3rem] max-lg:px-[1rem]">
+      <div className="fx-aurora"><div className="fx-orb" /></div>
+
+      <div className="fx-hero-sheen relative z-10 overflow-hidden rounded-[0.4rem] border border-[#ffd36b]/15 bg-cover bg-center p-[4rem] max-lg:p-[2.4rem]" style={{ backgroundImage: "url(/cdn/fa/images/weeklyDrop/bg.webp)" }}>
+        <div className="absolute inset-0 bg-gradient-to-br from-black/70 via-black/55 to-black/70" />
+        <div className="relative z-10">
+          <div className="font-oswald text-[3.4rem] font-[500] uppercase leading-[1] text-white max-lg:text-[2.4rem]" style={{ textShadow: "0 0 2rem rgba(255,211,107,0.3)" }}>
+            Еженедельный дроп
+          </div>
+          <p className="mt-[1rem] max-w-[70rem] font-sofia text-[1.6rem] leading-[1.5] text-[#FFDBB9]">
             Каждую неделю — новый набор предметов. Можно забрать только <b>2 предмета</b> из 6. Для получения нужно сделать {NEED_CLICKS} кликов в кликере.
           </p>
-          <div className="mt-[1.5rem] flex flex-wrap items-center gap-[1.5rem] text-[1.4rem]">
-            <span className={cn("rounded-[0.2rem] px-[1.2rem] py-[0.6rem]", eligible ? "bg-[#44C987]/15 text-[#44C987]" : "bg-white/5 text-white/50")}>
+          <div className="mt-[2rem] flex flex-wrap items-center gap-[1.5rem] text-[1.4rem]">
+            <span className={cn("rounded-[0.3rem] px-[1.4rem] py-[0.7rem] transition-colors", eligible ? "bg-[#44c987]/15 text-[#6ef0ad] shadow-[0_0_1.5rem_rgba(68,201,135,0.25)]" : "fx-glass text-white/50")}>
               Кликов: {clicks} / {NEED_CLICKS}
             </span>
             {onCooldown && <span className="text-white/50">Следующий дроп через {hours} ч {mins} мин</span>}
-            {done && <span className="text-[#44C987]">Награда недели забрана!</span>}
+            {done && <span className="font-bold text-[#6ef0ad]" style={{ textShadow: "0 0 1rem rgba(110,240,173,0.5)" }}>Награда недели забрана!</span>}
           </div>
+          {!eligible && (
+            <div className="fx-bar mt-[2rem] h-[0.8rem] max-w-[30rem] overflow-hidden rounded-full bg-white/10" style={{ ["--bar-color" as string]: "#ffd36b" }}>
+              <div className="fx-bar-fill h-full rounded-full bg-gradient-to-r from-[#c98a2b] to-[#ffd36b]" style={{ width: `${clickPct}%` }} />
+            </div>
+          )}
         </div>
       </div>
 
-      <div className="mt-[2rem] grid grid-cols-2 gap-[1rem] sm:grid-cols-3 lg:grid-cols-6">
-        {weekly.map((it) => (
-          <ItemCard
-            key={it.id}
-            item={it}
-            selected={picked.includes(it.id)}
-            disabled={!canClaim}
-            onClick={() => toggle(it.id)}
-            footer={
-              picked.includes(it.id) ? (
-                <div className="border-t border-[#44C987]/40 bg-[#44C987]/15 py-[0.8rem] text-center text-[1.2rem] font-bold uppercase text-[#44C987]">
-                  Выбрано
-                </div>
-              ) : undefined
-            }
-          />
+      <div className="relative z-10 mt-[2.4rem] grid grid-cols-2 gap-[1.2rem] sm:grid-cols-3 lg:grid-cols-6">
+        {weekly.map((it, idx) => (
+          <div key={it.id} className="fx-rise" style={{ animationDelay: `${0.09 * idx}s` }}>
+            <ItemCard
+              item={it}
+              selected={picked.includes(it.id)}
+              disabled={!canClaim}
+              onClick={() => toggle(it.id)}
+              footer={
+                picked.includes(it.id) ? (
+                  <div className="fx-shimmer border-t border-[#44c987]/40 bg-[#44c987]/15 py-[0.9rem] text-center text-[1.2rem] font-bold uppercase text-[#6ef0ad]">
+                    Выбрано
+                  </div>
+                ) : undefined
+              }
+            />
+          </div>
         ))}
       </div>
 
-      <div className="mt-[2rem] flex justify-center">
-        <GreenButton onClick={claim} disabled={!canClaim || picked.length !== 2} className="h-[5.5rem] min-w-[28rem] text-[1.7rem]">
-          {!eligible ? `Нужно ещё ${NEED_CLICKS - clicks} кликов` : onCooldown || done ? "Забрано" : `Забрать ${picked.length}/2`}
-        </GreenButton>
+      <div className="relative z-10 mt-[2.4rem] flex justify-center">
+        <div className="relative">
+          {done && <div className="fx-confetti pointer-events-none"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div>}
+          <GreenButton onClick={claim} disabled={!canClaim || picked.length !== 2} className="fx-shine h-[5.8rem] min-w-[30rem] text-[1.8rem]">
+            {!eligible ? `Нужно ещё ${NEED_CLICKS - clicks} кликов` : onCooldown || done ? "Забрано" : `Забрать ${picked.length}/2`}
+          </GreenButton>
+        </div>
       </div>
       {!eligible && (
-        <div className="mt-[1.5rem] flex justify-center">
-          <a href="#/clicker" className="text-[1.4rem] text-[#83D8FF] hover:underline">
+        <div className="relative z-10 mt-[1.8rem] flex justify-center">
+          <a href="#/clicker" className="text-[1.4rem] text-[#83D8FF] transition-colors hover:text-[#aee4ff] hover:underline">
             Перейти в кликер →
           </a>
         </div>

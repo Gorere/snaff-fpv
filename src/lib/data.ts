@@ -35,17 +35,31 @@ const variantArt = new Map<string, { base: string; failed: boolean }>();
 // finish have a Steam preview. Never substitute the actual inventory item.
 function indexVariantArt(items: Item[]) {
   const baseArt = new Map<string, string>();
+  // Art from verified-working normal (non-custom) items — used as a fallback
+  // when a custom skin's own hash 404s on Steam.
+  const normalArt = new Map<string, string>();
   for (const item of items) {
     if (!item.img.startsWith(STEAM_PREFIX)) continue;
     const { weapon, skin } = parseName(item.name);
-    if (skin) baseArt.set(`${weapon}|${skin}`, item.img);
+    if (!skin) continue;
+    const key = `${weapon}|${skin}`;
+    baseArt.set(key, item.img);
+    if (!String(item.id).startsWith("9")) normalArt.set(key, item.img);
   }
   for (const item of items) {
-    if (!item.img.includes("pricempire.")) continue;
     const { weapon, skin } = parseName(item.name);
+    // 1) Doppler phase variants → base Doppler art (any source).
     const finish = skin.replace(/(Doppler) (?:Phase [1-4]|Black Pearl|Sapphire|Ruby|Emerald)$/, "$1");
-    const base = baseArt.get(`${weapon}|${finish}`);
-    if (base) variantArt.set(item.img, { base, failed: false });
+    if (finish !== skin) {
+      const base = normalArt.get(`${weapon}|${finish}`) ?? baseArt.get(`${weapon}|${finish}`);
+      if (base && base !== item.img) { variantArt.set(item.img, { base, failed: false }); continue; }
+    }
+    // 2) Custom items: if their hash is unique (no normal item shares it), fall
+    //    back to a verified normal image of the same weapon & skin.
+    if (String(item.id).startsWith("9")) {
+      const base = normalArt.get(`${weapon}|${skin}`);
+      if (base && base !== item.img) variantArt.set(item.img, { base, failed: false });
+    }
   }
 }
 
@@ -61,8 +75,8 @@ export function fallbackArtUrl(src: string) {
 }
 
 export function itemArtScale(item: Item) {
-  if (itemArtUrl(item.img).includes("pricempire.")) return 0.82;
-  return item.name.trimStart().startsWith("\u2605") ? 0.9 : 1;
+  if (itemArtUrl(item.img).includes("pricempire.")) return 0.9;
+  return item.name.trimStart().startsWith("\u2605") ? 1.0 : 1.1;
 }
 
 let dbPromise: Promise<DB> | null = null;
